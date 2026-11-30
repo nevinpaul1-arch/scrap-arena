@@ -135,6 +135,9 @@
   #selCont{background:#2a9d8f;color:#fff;border:0;border-radius:10px;padding:9px 18px;font-size:16px;font-weight:800;letter-spacing:.05em;cursor:pointer;margin-right:8px;display:inline-flex;flex-direction:column;align-items:center;line-height:1.1} #selCont span{font-size:11px;font-weight:700;opacity:.9;letter-spacing:0} #selCont.hidden{display:none}
   #goAgain{background:#e63946;border:1px solid #e63946;color:#fff;border-radius:8px;padding:7px 14px;font-weight:800;font-size:13px;cursor:pointer;margin:10px 6px 0 0;box-shadow:none;text-transform:none;letter-spacing:0;min-height:0} #goAgain.hidden{display:none!important} #card.over.again #menuLinks{align-items:center}
   #card.over.again #modes,#card.over.again #howBtn,#card.over.again #installBtn,#card.over.again #dailyBox{display:none!important}
+  #card.over.net #modes,#card.over.net #howBtn,#card.over.net #installBtn,#card.over.net #dailyBox,#card.over.net #board{display:none!important}
+  #menuLinks #mpBack,body.phone #menuLinks #mpBack{display:inline-block;background:#2a9d5c;border:1px solid #2a9d5c;color:#fff;border-radius:8px;padding:7px 14px;font-weight:800;font-size:13px;letter-spacing:0;text-transform:none;margin:10px 6px 0 0;min-height:0;box-shadow:none;grid-area:auto;justify-self:auto;align-self:auto}
+  #card.over.net #menuLinks{justify-content:center} body:not(.phone) #card.over.net #menuLinks{justify-content:flex-start}
   #card.over.again #menuLinks{justify-content:center} body:not(.phone) #card.over.again #menuLinks{justify-content:flex-start}
   body.phone #card.teamRes #final{overflow:auto;min-height:0} body.phone #clubAwardBox .clubAward{margin:0;font-size:12px} body.phone #card.teamRes #modes button{padding:10px 12px}
   #goHome{background:none;border:1px solid #3a4150;color:#cfd6e2;border-radius:8px;padding:7px 12px;font-weight:800;font-size:13px;cursor:pointer;margin:10px 6px 0 0}
@@ -667,7 +670,7 @@
   .podCap{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translate(-50%,20px) scale(.9);z-index:2;font:900 italic 22px system-ui,sans-serif;color:#fff;background:rgba(230,57,70,.9);padding:6px 16px;border-radius:12px;opacity:0;transition:all .35s;pointer-events:none;white-space:nowrap} .podCap.show{opacity:1;transform:translate(-50%,0) scale(1)}
   .podSkip{position:absolute;right:14px;bottom:max(10px,env(safe-area-inset-bottom));z-index:2;color:#8d97a8;font:800 11px system-ui,sans-serif;letter-spacing:.12em} .podLoad{position:absolute;inset:0;display:grid;place-items:center;color:#aab3c2;font-weight:800;z-index:2}
   .podLab{position:absolute;z-index:2;transform:translate(-50%,-100%);display:flex;align-items:center;gap:5px;background:rgba(10,12,16,.78);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 10px 3px 6px;white-space:nowrap;pointer-events:none} .podLab .pm{font-size:16px} .podLab img{width:18px;height:18px} .podLab b{font:900 12.5px system-ui,sans-serif;color:#fff} .podLab em{font-style:normal;font:800 11px system-ui,sans-serif;color:#ffd166}
-  #podReplay{margin-left:6px}
+  #podReplay{background:none;border:1px solid #3a4150;color:#ffd166;border-radius:8px;padding:7px 12px;font-weight:800;font-size:13px;cursor:pointer;margin:10px 6px 0 0;letter-spacing:0;text-transform:none;box-shadow:none;min-height:0}
   /* chat */
   #chatSheet{z-index:60} .chatBs{position:relative} .chX{position:absolute!important;top:8px!important;right:8px!important;left:auto!important;transform:none!important} #chatTabs{padding-right:44px}
   .chatBs{display:flex;flex-direction:column;max-height:100%;overflow:hidden!important} #chatTabs{display:flex;gap:6px;margin-bottom:6px} #chatTabs button{flex:1;min-height:34px;border:1px solid #2d3340;background:#12151b;color:#aab3c2;border-radius:10px;font:900 11.5px system-ui,sans-serif;letter-spacing:.06em;cursor:pointer} #chatTabs button.on{border-color:#4da3ff;color:#fff;background:linear-gradient(180deg,rgba(77,163,255,.2),#12151b)} #chatTabs em{font-style:normal;background:#e63946;color:#fff;border-radius:999px;padding:0 5px;font-size:10px}
@@ -869,6 +872,19 @@
   #carTest{position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:min(560px,70vw);padding:6px 8px;border-radius:12px;background:rgba(12,14,19,.82);border:1px solid rgba(255,255,255,.1);font:700 11px system-ui,sans-serif;color:#cfd6e2}
   #carTest b{width:100%;text-align:center;font-size:11px;letter-spacing:.12em;color:#ffd166}
   #carTest button{padding:5px 8px;border-radius:8px;border:1px solid #2d3340;background:#1a1e27;color:#e8edf5;font:700 11px system-ui,sans-serif;cursor:pointer} #carTest button.off{background:#4a1d1d;border-color:#8a3434;color:#ffb3b3;text-decoration:line-through}
+  #hrDanger{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at center,rgba(255,40,60,0) 52%,rgba(255,40,60,.55) 82%,rgba(190,0,30,.9) 100%);transition:opacity .08s linear}
+  #hrSeen{font:900 11px system-ui,sans-serif;letter-spacing:.08em;padding:3px 8px;border-radius:8px} #hrSeen.hid{background:rgba(61,220,132,.18);color:#7dffb0} #hrSeen.seen{background:#ff3b5c;color:#fff;animation:seenPulse .5s ease-in-out infinite alternate}
+  @keyframes seenPulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+  .hrCC{margin:8px 0 0;font:600 13px system-ui,sans-serif;color:#ffd166}
+  #newsCard{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(5,7,10,.62);backdrop-filter:blur(3px);animation:nwIn .25s ease-out}
+  @keyframes nwIn{from{opacity:0}to{opacity:1}}
+  .nwBox{position:relative;width:min(460px,88vw);max-height:84vh;overflow:auto;padding:16px 18px 14px;border-radius:16px;background:#151922;border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 50px rgba(0,0,0,.55);color:#e8edf5;font-family:system-ui,sans-serif;animation:nwPop .3s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes nwPop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+  .nwBox small{font:800 11px system-ui,sans-serif;letter-spacing:.16em;color:#f08c2e} .nwBox h3{margin:2px 0 10px;font:900 italic 18px system-ui,sans-serif}
+  .nwX{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:1px solid #2d3340;background:#1d222d;color:#cfd6e2;font:700 14px system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
+  .nwBox ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px} .nwBox li{display:flex;gap:10px;align-items:flex-start}
+  .nwBox li span{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#202633;font-size:16px}
+  .nwBox li b{font:800 13px system-ui,sans-serif} .nwBox li p{margin:2px 0 0;font:500 12px/1.4 system-ui,sans-serif;color:#9aa3b2}
 </style>
 </head>
 <body>
@@ -892,7 +908,7 @@
 <div id="touch">
   <div id="joyZone"></div>
   <div id="joy"><div id="joyKnob"></div></div>
-  <div id="tbtns"><button id="bMod"></button><button id="bPass">PASS<small>💣</small></button><button id="bNos" data-k="nos">NOS</button><button id="bDrift" data-k="hand">DRIFT</button></div>
+  <div id="tbtns"><button id="bMod"></button><button id="bPass">PASS<small>💣</small></button><button id="bNos" data-k="nos">NOS</button><button id="bDrift" data-k="hand">BRAKE</button></div>
 </div>
 <div id="mute">Shift = nitro &middot; M = mute &middot; R = restart</div>
 <div id="select" class="hidden">
@@ -914,7 +930,7 @@
   </div>
 </div>
 <button id="pauseBtn" aria-label="Pause">❚❚</button><button id="chatBtn" aria-label="Chat" data-openchat="r">💬<em id="chatBtnN" class="zero">0</em></button><div id="chatFeed"></div>
-<div id="hrHud" class="hidden"><div class="hrTop"><span id="hrRole"></span><b id="hrClock"></b><i id="hrNos" title="Nitro"><b></b></i><small id="hrSub"></small></div><div id="hrClue"></div><canvas id="hrMini" width="300" height="220"></canvas></div>
+<div id="hrDanger"></div><div id="hrHud" class="hidden"><div class="hrTop"><span id="hrRole"></span><span id="hrSeen"></span><b id="hrClock"></b><i id="hrNos" title="Nitro"><b></b></i><small id="hrSub"></small></div><div id="hrClue"></div><canvas id="hrMini" width="300" height="220"></canvas></div>
 <div id="drHud" class="hidden"><div class="drTop"><span id="drWave"></span><b id="drTime"></b><span id="drCash"></span><span id="drParts"></span><i id="drNos"><b></b></i></div><div id="drPk"></div><div id="drPrev" class="hidden"><b></b></div><div id="drArrow" class="hidden">➤</div></div>
 <div id="hrCover" class="hidden"><div><small>SEEKERS RELEASE IN</small><b id="hrCoverN">8</b><span>The hider is getting away. Get ready.</span></div></div>
 <div id="pauseMenu" class="hidden"><div class="pm"><h2>PAUSED</h2><button id="pmResume">RESUME</button><button id="pmMenu">MAIN MENU</button><small id="pmNote"></small></div></div>
@@ -981,8 +997,7 @@
       <button id="goOnline">ONLINE<small>Co-op · Team Derby · Bomb Run</small></button>
     </div>
     <div id="dailyBox"></div>
-    <div id="menuLinks"><button id="goAgain" class="hidden">↻ Restart</button><button id="againCont" class="hidden"></button><button id="goHome">🏠 Home</button><button id="howBtn">❓ How to play</button><button id="installBtn" class="hidden">📲 Install app</button></div>
-    <button id="mpBack" style="display:none">BACK TO LOBBY</button>
+    <div id="menuLinks"><button id="mpBack" style="display:none">↩ Back to lobby</button><button id="goAgain" class="hidden">↻ Restart</button><button id="againCont" class="hidden"></button><button id="goHome">🏠 Home</button><button id="howBtn">❓ How to play</button><button id="installBtn" class="hidden">📲 Install app</button></div>
     <div id="board"></div>
   </div>
 </div>
@@ -998,7 +1013,7 @@
   <p><b>Where you hit decides what falls off</b>: hood, bumper, trunk, doors. Lose all 5 parts and you're wrecked. Hit hard; taps don't count.</p>
   <ul>
     <li><b>Joystick</b> (left thumb): point where you want to go. Pull back to brake and reverse.</li>
-    <li><b>DRIFT</b>: hold to slide around corners. Drifting fills nitro.</li>
+    <li><b>BRAKE</b>: hold to slide around corners. Drifting fills nitro. In Delivery, hold it at low speed to stop dead.</li>
     <li><b>NOS</b>: hold for a burst of speed.</li>
     <li><b>J-turn</b>: while reversing, flick the stick a quarter turn to one side and straight back. The car whips round 180° that way. Keyboard: hold ↓ and double-tap ← or →.</li>
     <li><b>Shake your phone</b> to show how you feel.</li>
@@ -1122,6 +1137,7 @@ function updateCamera(dt) {
   let tx, ty;
   const fc = specTarget() || player;
   if (drOn() && DR.phase === 'preview' && DR.cam) { tx = DR.cam[0]; ty = DR.cam[1]; }
+  else if (DEV_BUILD && window.__camLock) { tx = window.__camLock[0]; ty = window.__camLock[1]; }
   else if (fc && (state === 'play' || state === 'over')) { tx = fc.x + fc.vx * .28; ty = fc.y + fc.vy * .28; }
   else { const t = performance.now() / 1000; tx = W / 2 + Math.sin(t * .12) * 300; ty = H / 2 + Math.sin(t * .09) * 140; }
   const hw = innerWidth / (2 * ppu), hh = innerHeight / (2 * ppu * TK);
@@ -1694,7 +1710,8 @@ function driveCar(c, dt) {
   if (thr > 0) vf += thr * acc * dt * (1 - clamp(vf / (Math.max(1, ms) * 1.12), 0, 1));
   else if (thr < 0) { vf += thr * (vf > 0 ? c.accel * 1.5 : c.accel * .6) * dt; vf = Math.max(vf, -c.maxSpeed * .45); }
   if (gk < 1 && vf > ms) vf = Math.max(ms, vf - 600 * dt); // goo drags you down to the slower top speed
-  c.braking = (thr < 0 && vf > 20) || (c.handbrake && Math.abs(vf) > 20);
+  if (c.dBrake) { vf = Math.sign(vf) * Math.max(0, Math.abs(vf) - 520 * dt); vl *= Math.exp(-10 * dt); if (Math.abs(vf) < 8) vf = 0; } // held still for the drop-off
+  c.braking = (thr < 0 && vf > 20) || (c.handbrake && Math.abs(vf) > 20) || (c.dBrake && Math.abs(vf) > 4);
   c.reversing = thr < 0 && vf <= 20;
   vf *= Math.exp(-.5 * dt);
   // grip: handbrake = loose slide; the player can also power-oversteer at high speed with full lock
@@ -2908,6 +2925,7 @@ function step(dt) {
       } else { player.steer = clamp(diff * 2.6, -1, 1); player.throttle = m; }
     } else joy.rev = false;
     { const tgt = joy.active && joy.mag > .15 ? Math.atan2(joy.dy / TK, joy.dx) : null; jTurnInput(player, tgt, joy.active && joy.rev, joy.mag, !!keys.ArrowLeft, !!keys.ArrowRight); }
+    { const sp0 = Math.hypot(player.vx, player.vy); player.dBrake = drOn() && ((player.handbrake && sp0 < 150) || (DR.inZone && !player.throttle && sp0 < 110)); if (player.dBrake) { player.throttle = 0; player.handbrake = false; player.steer *= .4; } } // Delivery: brake at low speed stops the car dead
     player.boost = want && player.nitro > 0 && !b;
     if (player.boost) { player.nitro = Math.max(0, player.nitro - .85 * dt / (player.nitroEff || 1)); if (!wasBoost) whoosh(); }
     wasBoost = player.boost;
@@ -3272,11 +3290,11 @@ function render() {
   ctx.drawImage(marks, 0, 0, W, H); drawSkids();
   drawPuddles(); drawOil(); drawGoo(); drawSpikes(); drawCrusherBase(); drawBombGround(); drawObjs();
   for (const d of debris) if (d.z < 6) drawDebris(d);
-  drawScrap(); drawPickups(); drawBarrels();
+  drawScrap(); drawPickups(); drawBarrels(); drawSmokes(); // smoke sits under the cars: only the car that popped it vanishes, everyone else stays visible
   const sorted = cars.slice().sort((a, b) => (b.dead ? 1 : 0) - (a.dead ? 1 : 0));
   if (FDM && arena === FDM) drDrawWorld();
   if (Object.keys(ATLAS).length) { if (FDM && arena === FDM) fdRenderWorld(sorted); else { for (const c of sorted) drawCarShadow(c); for (const c of sorted) drawCar(c); } }
-  drawCrusherHead(); drawBombTop(); drawHooks(); drawSmokes();
+  drawCrusherHead(); drawBombTop(); drawHooks();
   if (player && player.scrT > 0 && !player.dead && Object.keys(ATLAS).length) { drawCar.top = true; try { drawCar(player); } finally { drawCar.top = false; } }
   drawBossFx();
   for (const d of debris) if (d.z >= 6) drawDebris(d);
@@ -3352,7 +3370,7 @@ Promise.all([
   ...Object.entries(ASSET.bg).map(([k, v]) => loadImg(v).then(im => { BG_IMG[k] = im; })),
   ...Object.entries(ASSET.obj || {}).flatMap(([a, ks]) => Object.entries(ks).map(([k, v]) => loadImg(v).then(im => { (OBJ_IMG[a] = OBJ_IMG[a] || {})[k] = im; }))),
   ...Object.entries(ASSET.cars).map(([k, v]) => loadImg(v).then(im => { ATLAS[k] = im; }))
-]).then(() => { $('go').disabled = $('goDaily').disabled = false; updateHud(); if (CARTEST) setTimeout(startCarTest, 300); });
+]).then(() => { $('go').disabled = $('goDaily').disabled = false; updateHud(); if (CARTEST) setTimeout(startCarTest, 300); else setTimeout(showNews, 900); });
 setArena(0);
 requestAnimationFrame(frame);
 
@@ -3381,6 +3399,26 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 // ---- developer mode: start any wave with any car ----
 // dev tools exist only on the /dev/ preview and local builds, never on the main site
 const DEV_BUILD = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /^\/dev(\/|$)/.test(location.pathname);
+
+/* ---------- what's new: shown once per update to returning players (bump NEWS.v with each release) ---------- */
+const NEWS = { v: '2026-11-30', items: [
+  ['🛑', 'Brake button', 'DRIFT is now BRAKE. In Delivery it stops you dead at low speed, and the car brakes itself when you let go inside a drop-off box.'],
+  ['👀', 'Hide & Run thrills', 'Hiders get a heartbeat as seekers close in, a SEEN / HIDDEN eye, and CLOSE CALL! when a seeker drives right past you.'],
+  ['📦', 'Easier first deliveries', 'Levels 1–3 give you more time to memorise the addresses and more time on the clock.'],
+  ['🌐', 'Online fixes', 'Online results now go straight back to the lobby, the menu no longer gets stuck after a match, and smoke screens only hide the car that used them.'],
+] };
+function showNews() {
+  if (state !== 'menu' || document.getElementById('newsCard') || new URLSearchParams(location.search).get('room')) return;
+  const seen = lsGet('scrapArenaNews', ''), returning = maxWave > 1 || !!localStorage.getItem('scrapArenaName') || (GAR.gp | 0) > 0 || Object.keys(GAR.ach || {}).length > 0;
+  if (seen === NEWS.v) return;
+  lsSet('scrapArenaNews', NEWS.v); if (!returning) return;            // brand-new players start clean; they see the next one
+  const ov = document.createElement('div'); ov.id = 'newsCard';
+  ov.innerHTML = '<div class="nwBox" role="dialog" aria-label="What’s new"><button class="nwX" aria-label="Close">✕</button><small>UPDATE</small><h3>What’s new</h3><ul>' +
+    NEWS.items.map(([i, t, d]) => '<li><span>' + i + '</span><div><b>' + t + '</b><p>' + d + '</p></div></li>').join('') + '</ul></div>';
+  const close = () => ov.remove();
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.nwX')) close(); });
+  document.body.appendChild(ov);
+}
 /* ---------- car art sandbox (dev only): ?cartest[=car] drives one car alone with buttons for every panel, a repair kit, paints and zoom ---------- */
 const CARTEST = DEV_BUILD && /[?&]cartest/.test(location.search) ? ((location.search.match(/cartest=(\w+)/) || [])[1] || 'cruiser') : null;
 function startCarTest() {
@@ -3976,7 +4014,7 @@ function gooPuddle(g) { if (g.cv) return g.cv; const cv = document.createElement
   for (let i = 0; i < 9; i++) { x.fillStyle = 'rgba(240,255,210,.55)'; x.beginPath(); x.arc(S * (.25 + R() * .5), S * (.25 + R() * .5), 1.5 + R() * 3, 0, 6.283); x.fill(); }
   return (g.cv = cv); }
 function drawGoo() { for (const g of GOO) { ctx.globalAlpha = Math.min(1, g.t * 1.5) * .92; const cv = gooPuddle(g); ctx.drawImage(cv, g.x - g.r * 1.15, g.y - g.r * 1.15, g.r * 2.3, g.r * 2.3); } ctx.globalAlpha = 1; }
-function drawSmokes() { // stationary clouds, drawn over the cars
+function drawSmokes() { // stationary clouds, drawn under the cars
   for (const k of SMOKES) { const a = Math.min(1, k.t / .7, (4.6 - k.t) / .25 + .1), r = 118, g = ctx.createRadialGradient(k.x, k.y, 10, k.x, k.y, r);
     g.addColorStop(0, 'rgba(200,205,214,' + (.95 * a) + ')'); g.addColorStop(.65, 'rgba(176,182,194,' + (.85 * a) + ')'); g.addColorStop(1, 'rgba(160,166,178,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(k.x, k.y, r, 0, 6.283); ctx.fill();
     ctx.fillStyle = 'rgba(214,218,226,' + (.55 * a) + ')'; for (let i = 0; i < 7; i++) { const an = i * .9 + k.n, rr = 48 + (i % 3) * 14; ctx.beginPath(); ctx.arc(k.x + Math.cos(an + k.t * .2) * rr, k.y + Math.sin(an + k.t * .2) * rr * .8, 34, 0, 6.283); ctx.fill(); } }
@@ -4127,7 +4165,7 @@ function bombSpOverInner(quit) {
   $('final').innerHTML = bombResultsHtml(r); $('clubAwardBox').innerHTML = quit ? '' : clubAwardHtml(award); if (!quit) achTeam(r, true);
   lastPod = null; podBtn(); if (!quit && r.pod) setTimeout(() => showPodium(r.pod), 400);
   if (!quit && w === myT) { SFX.win && SFX.win(); }
-  $('card').classList.add('over', 'teamRes', 'spBomb'); showAgain('bomb', '💣 Bomb Run · same car and bots'); $('banner').classList.remove('show'); $('mpBack').style.display = 'none';
+  $('card').classList.add('over', 'teamRes', 'spBomb'); showAgain('bomb', '💣 Bomb Run · same car and bots'); $('banner').classList.remove('show'); netResUi(false);
   $('overlay').classList.remove('hidden'); renderHub();
 }
 function vsTick(dt) { // host / single player: match clock, boss arrival, respawns
@@ -4591,7 +4629,7 @@ function netLeave(quiet) {
   if (!quiet) renderMpLobby();
 }
 function netStartGame() {
-  podClear(); NET.started = true; NET.overArmed = false; NET.emo = 0; NET.emoSeen = {}; NET.myLost = null; NET.evq = []; NET.inHist = []; NET.inT = {}; NET.off = null; NET.rt = null; NET.localHit = null; NET.lastT = 0; NET.jit = 0; NET.jpk = 0; NET.acc = 0; NET.lastSnapAt = 0; NET.list = null;
+  HRX.cc = 0; HRX.round = 0; podClear(); NET.started = true; NET.overArmed = false; NET.emo = 0; NET.emoSeen = {}; NET.myLost = null; NET.evq = []; NET.inHist = []; NET.inT = {}; NET.off = null; NET.rt = null; NET.localHit = null; NET.lastT = 0; NET.jit = 0; NET.jpk = 0; NET.acc = 0; NET.lastSnapAt = 0; NET.list = null;
   $('mpPanel').classList.add('hidden'); $('overlay').classList.add('hidden'); $('card').classList.remove('over');
   document.body.classList.add('mp'); document.body.classList.toggle('vs', NET.lobby.mode === 'versus');
   LOCAL_TEAM = false; BOMB.round = 0; BOMB.st = 'off'; $('clubAwardBox').innerHTML = '';
@@ -4671,7 +4709,7 @@ function netShowResultsInner(r) {
       const w = r.vs.winner; h1.innerHTML = w < 0 ? "IT'S A <span>DRAW</span>" : '<span style="color:' + TEAM_COL[w] + '">' + TEAM_NAME[w] + '</span> TEAM WINS!';
       $('final').innerHTML = vsResultsHtml(r); $('clubAwardBox').innerHTML = clubAwardHtml(clubAward(r)); try { achTeam(r, false); } catch (e) {}
       $('card').classList.add('over', 'teamRes'); $('card').classList.remove('spBomb'); $('overlay').classList.remove('hidden');
-      if (NET.ws) { $('mpBack').style.display = ''; } else $('mpBack').style.display = 'none';
+      netResUi(!!NET.ws);
       return;
     }
     const win = r.winner && r.players.find(p => p[5] === r.winner);
@@ -4682,7 +4720,7 @@ function netShowResultsInner(r) {
     try { $('clubAwardBox').innerHTML = clubAwardHtml(clubAward(r)); achTeam(r, false); } catch (e) {}
   }
   $('card').classList.add('over'); $('overlay').classList.remove('hidden'); for (const id of ['go', 'goCont', 'goDaily', 'goBomb', 'goOnline']) $(id).classList.remove('again');
-  if (NET.ws) { $('mpBack').style.display = ''; } else $('mpBack').style.display = 'none';
+  netResUi(!!NET.ws);
 }
 // ---- team versus lobby: the host keeps the slot list and the boss votes and shares them ----
 function vsSync(quiet) {
@@ -4765,7 +4803,16 @@ function mpOpen(code) {
 }
 const randCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[(Math.random() * 23) | 0]).join('');
 $('goOnline').addEventListener('click', () => mpOpen());
-$('mpClose').addEventListener('click', () => { $('mpPanel').classList.add('hidden'); });
+function hubRestore() { // back to the main menu without touching the online room
+  state = 'menu'; paused = false; $('select').classList.add('hidden'); $('pauseMenu').classList.add('hidden'); document.body.classList.remove('playing', 'mp', 'vs', 'hr', 'hrHider', 'dr');
+  $('card').classList.remove('over', 'net', 'again', 'teamRes', 'spBomb'); $('overlay').querySelector('#card h1').innerHTML = 'SCRAP <span>ARENA</span>'; $('final').textContent = '';
+  $('mpBack').style.display = 'none'; renderDailyBox(); loadBoard(); $('overlay').classList.remove('hidden');
+}
+$('mpClose').addEventListener('click', () => { $('mpPanel').classList.add('hidden'); if (state !== 'play' && $('overlay').classList.contains('hidden')) hubRestore(); });
+{ let stuck = 0; setInterval(() => { // safety net: a menu state with nothing on screen (only the arena behind) goes back to the menu
+  const nothing = state === 'menu' && $('overlay').classList.contains('hidden') && $('mpPanel').classList.contains('hidden') && $('select').classList.contains('hidden') && !document.querySelector('.bigSheet:not(.hidden)') && !document.querySelector('#podium:not(.hidden)');
+  stuck = nothing ? stuck + 1 : 0; if (stuck >= 3) { stuck = 0; hubRestore(); }
+}, 250); }
 const MP_TAB = { coop: 'Team up with 1 friend (2 players) against the waves and bosses. No friendly fire; a wrecked partner comes back when the wave is cleared.', versus: 'Up to 6 players, blue vs red. Pick 💥 Team Derby (most points in 3:00) or 💣 Bomb Run (3v3 rounds, one life each, bots fill empty seats) in the lobby.' };
 function mpTab(m) { document.querySelectorAll('#mpPanel .mpTabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); $('mpTabSub').textContent = MP_TAB[m]; $('mpCreateCoop').classList.toggle('hidden', m !== 'coop'); $('mpCreateVs').classList.toggle('hidden', m !== 'versus'); }
 document.querySelectorAll('#mpPanel .mpTabs button').forEach(b => b.addEventListener('click', () => mpTab(b.dataset.m))); mpTab('coop');
@@ -4781,7 +4828,8 @@ $('mpShare').addEventListener('click', async () => {
   try { if (navigator.share && isTouch) { await navigator.share({ title: 'Scrap Arena', text: 'Join my Scrap Arena room ' + NET.room, url }); return; } } catch (e) {}
   try { await navigator.clipboard.writeText(url); mpMsg('Invite link copied!'); } catch (e) { mpMsg(url); }
 });
-$('mpBack').addEventListener('click', () => { $('overlay').classList.add('hidden'); state = 'menu'; mpOpen(); });
+function netResUi(on) { $('mpBack').style.display = on ? '' : 'none'; $('card').classList.toggle('net', !!on); } // online results: lobby + home only, like the solo end screens
+$('mpBack').addEventListener('click', () => { netResUi(false); $('overlay').classList.add('hidden'); state = 'menu'; mpOpen(); });
 { const rq = new URLSearchParams(location.search).get('room'); if (rq && /^[A-Za-z]{4}$/.test(rq)) setTimeout(() => mpOpen(rq.toUpperCase()), 300); }
 
 // ---- phone layout: menus sized to one screen ----
@@ -4942,7 +4990,7 @@ function setPause(on) {
   if (on) $('pmNote').textContent = gameMode === 'daily' && !dailyPractice ? 'Leaving now ends today\'s counted daily run with your current score.' : 'Leaving now ends this run. Your score is still saved.';
 }
 function goMenu() {
-  hrLeave(); drLeave(); showAgain(''); podClear();
+  hrLeave(); drLeave(); showAgain(''); podClear(); netResUi(false);
   setPause(false); openSheet(null);
   if (NET.role) { netLeave(); if (state === 'play' || state === 'over') { state = 'menu'; } }
   if (!runActive() && devRun) { devRun = false; document.body.classList.remove('dev'); gameMode = 'waves'; daily = null; todayDaily(); } $('pauseMenu').classList.add('hidden');
@@ -6250,7 +6298,7 @@ function showPodium(pod) {
 }
 function podClear() { try { lastPod = null; closePodium(); podBtn(); } catch (e) {} } // the replay button belongs to the match that just ended, nothing after it
 function closePodium() { if (POD) { try { POD.dispose(); } catch (e) {} POD = null; } const o = document.getElementById('podium'); if (o) o.remove(); }
-function podBtn() { let b = $('podReplay'); if (!b) { b = document.createElement('button'); b.id = 'podReplay'; b.textContent = '🏆 PODIUM'; b.addEventListener('click', () => showPodium(lastPod)); $('menuLinks').appendChild(b); } b.style.display = lastPod ? '' : 'none'; }
+function podBtn() { let b = $('podReplay'); if (!b) { b = document.createElement('button'); b.id = 'podReplay'; b.textContent = '🏆 Podium'; b.addEventListener('click', () => showPodium(lastPod)); $('menuLinks').appendChild(b); } b.style.display = lastPod ? '' : 'none'; }
 /* ---------- cloud save + who's online ---------- */
 let PKEY = lsGet('scrapArenaKey', '');
 if (!/^[a-z0-9]{20,}$/.test(PKEY)) { PKEY = Array.from({ length: 24 }, () => '0123456789abcdefghijklmnopqrstuvwxyz'[(Math.random() * 36) | 0]).join(''); lsSet('scrapArenaKey', PKEY); }
@@ -6717,8 +6765,8 @@ function hrOver(quit) {
   const rows = hrStandings(), me = rows.find(x => x.pid === PID), win = me && me.rank === 1 && rows.length > 1;
   const h1 = $('overlay').querySelector('#card h1');
   h1.innerHTML = quit ? 'ROUND <span>ABANDONED</span>' : HR.solo ? (me && me.r && !me.r.caught ? 'YOU <span>ESCAPED</span>' : 'YOU WERE <span>CAUGHT</span>') : win ? 'YOU <span>WIN</span>' : 'HIDE &amp; <span>RUN</span>';
-  $('final').innerHTML = quit ? '' : hrResultsHtml(rows);
-  $('card').classList.add('over'); $('card').classList.remove('teamRes', 'spBomb'); $('banner').classList.remove('show'); $('mpBack').style.display = 'none';
+  $('final').innerHTML = quit ? '' : hrResultsHtml(rows) + hrCCLine();
+  $('card').classList.add('over'); $('card').classList.remove('teamRes', 'spBomb'); $('banner').classList.remove('show'); netResUi(false);
   showAgain('hide', '👀 Hide & Run · ' + HR.bots + ' seeker' + (HR.bots > 1 ? 's' : '') + ' · same car');
   $('overlay').classList.remove('hidden'); $('hrHud').classList.add('hidden'); renderHub();
 }
@@ -6737,7 +6785,7 @@ document.addEventListener('click', e => {
 });
 const HR_BOTN = ['Rusty', 'Dash', 'Gauge', 'Piston', 'Torque', 'Sparky'];
 async function startHideSP() {
-  podClear(); if (NET.role) netLeave(true);
+  HRX.cc = 0; HRX.round = 0; podClear(); if (NET.role) netLeave(true);
   if (devRun) { devRun = false; document.body.classList.remove('dev'); }
   $('hideSheet').classList.add('hidden');
   await fdLoadArt();
@@ -6774,7 +6822,34 @@ function hrHud(dt) {
     ph === 'hunt' && role === 'seeker' ? 'First clue at ' + (HR.sched[0] || 0) + ' s' : ph === 'head' && role === 'hider' ? 'Seekers release in ' + Math.ceil(HR.t) : '';
   $('hrSub').textContent = HR.order.length > 1 ? 'Round ' + HR.round + '/' + HR.order.length + ' · ' + hrName(HR.hider) + ' hides' : (HR.best ? 'Best ' + HR.best.toFixed(1) + ' s' : '');
   hrMiniT -= dt; if (hrMiniT <= 0) { hrMiniT = .1; hrMini(); }
+  hrThrill(dt);
 }
+/* hider thrills: a heartbeat that quickens as seekers close in (distance only, never direction), a SEEN / HIDDEN eye,
+   and CLOSE CALL! when a seeker passes right by without spotting you. Seekers get nothing extra, so the hunt stays fair. */
+const HRX = { cc: 0, round: 0, beat: 0, near: {}, ccCd: 0, seen: false };
+function hrThrill(dt) {
+  const me = player, dz = $('hrDanger'), seen = $('hrSeen');
+  const on = me && !me.dead && me.hr === 'hider' && HR.phase === 'hunt' && state === 'play';
+  if (HR.round < HRX.round) HRX.cc = 0; HRX.round = HR.round;
+  if (!on) { dz.style.opacity = 0; seen.style.display = 'none'; HRX.near = {}; return; }
+  const sk = cars.filter(c => c.hr === 'seeker' && !c.dead);
+  let d = 1e9, spotted = false;
+  for (const c of sk) { const dd = Math.hypot(c.x - me.x, c.y - me.y); d = Math.min(d, dd); if (dd < 560 && fdSees(c, me)) spotted = true;
+    const n = HRX.near[c.id] || (HRX.near[c.id] = { close: false });
+    if (dd < 140 && !fdSees(c, me)) n.close = true;                                  // brushed past while you were out of sight
+    else if (n.close && dd > 280) { n.close = false; if (HRX.ccCd <= 0) { HRX.cc++; HRX.ccCd = 3; addText(me.x, me.y - 46, 'CLOSE CALL!', '#ffd166'); SFX.combo && SFX.combo(4); try { navigator.vibrate && navigator.vibrate([20, 40, 20]); } catch (e) {} } }
+    else if (dd < 140) n.close = false;                                               // they could see you: not a close call
+  }
+  if (HRX.ccCd > 0) HRX.ccCd -= dt;
+  const danger = clamp((440 - d) / 320, 0, 1), bpm = 64 + 96 * danger;
+  HRX.beat += dt * bpm / 60; let pulse = 0;
+  if (HRX.beat >= 1) { HRX.beat -= 1; if (danger > .2) { beep(52 + 30 * danger, .09, .1 + .12 * danger); if (danger > .6) { try { navigator.vibrate && navigator.vibrate(18); } catch (e) {} } } }
+  pulse = Math.max(0, 1 - HRX.beat * 4);                                              // quick swell right on the beat
+  dz.style.opacity = danger > .02 ? (danger * (.35 + .3 * pulse)).toFixed(3) : 0;
+  seen.style.display = ''; seen.textContent = spotted ? '👁 SEEN' : '🙈 HIDDEN'; seen.className = spotted ? 'seen' : 'hid';
+  if (spotted && !HRX.seen) beep(330, .07, .08); HRX.seen = spotted;
+}
+function hrCCLine() { return HRX.cc ? '<p class="hrCC">😅 Close calls: <b>' + HRX.cc + '</b> · seekers drove right past you</p>' : ''; }
 function hrMini() {
   const cv = $('hrMini'), g = cv.getContext('2d'); if (!FDI.mini) return;
   const w = cv.width, h = cv.height, X = x => (x - FDM.bx0) / (FDM.bx1 - FDM.bx0) * w, Y = y => (y - FDM.by0) / (FDM.by1 - FDM.by0) * h;
@@ -6913,9 +6988,9 @@ function hrNetResults(r) { // everyone: the final standings from the host
   const h = r.hr; if (!h) return false;
   hrApply(h); const rows = hrStandings(), me = rows.find(x => x.pid === PID);
   $('overlay').querySelector('#card h1').innerHTML = me && me.rank === 1 ? 'YOU <span>WIN</span>' : 'HIDE &amp; <span>RUN</span>';
-  $('final').innerHTML = hrResultsHtml(rows); document.body.classList.remove('hr', 'hrHider'); VIEW_K = 1; resize(); $('hrHud').classList.add('hidden');
+  $('final').innerHTML = hrResultsHtml(rows) + hrCCLine(); document.body.classList.remove('hr', 'hrHider'); VIEW_K = 1; resize(); $('hrHud').classList.add('hidden');
   $('card').classList.add('over'); $('card').classList.remove('teamRes', 'spBomb'); $('overlay').classList.remove('hidden');
-  if (NET.ws) { $('mpBack').style.display = ''; } else $('mpBack').style.display = 'none';
+  netResUi(!!NET.ws);
   return true;
 }
 
@@ -6956,7 +7031,8 @@ const DR_LV = [[2, 900, 18], [2, 1100, 22], [3, 1100, 28], [3, 1400, 32], [3, 17
 function drLevel(L) { // everything that scales with the level
   const r = DR_LV[L - 1] || [Math.min(9, 7 + Math.floor((L - 15) / 3)), 1e9, 86 + 5 * (L - 15)], n = r[0];
   return { n, reach: r[1], route: r[2],
-    preview: Math.round((2.5 + 1.4 * n) * 2) / 2,                                // more stops, more time to look: 5.5 s for 2 up to 15 s for 9
+    preview: Math.round((2.5 + 1.4 * n + ([0, 3, 2.5, 2][L] || 0)) * 2) / 2,  // first three levels get extra look time
+    extraT: [0, 15, 12, 9][L] || 0,                                              // ...and extra seconds on the clock                                // more stops, more time to look: 5.5 s for 2 up to 15 s for 9
     slack: Math.max(1.2, 1.65 - .03 * (L - 1)),                                   // generous clock early, tighter later
     traffic: Math.min(12, 5 + Math.ceil(L * .7)), retal: Math.min(.35, .1 + .025 * L) };
 }
@@ -7032,7 +7108,7 @@ function drLoad() { // the whole batch at once
   const b = drBatch(DR.wave), syms = DR_SYM.slice().sort(() => Math.random() - .5);
   DR.pk = b.pick.map((a, i) => ({ a, sym: syms[i], col: DR_COL[DR_SYM.indexOf(syms[i])], done: false }));
   const lv = drLevel(DR.wave); drSpawnTraffic(DR.wave);
-  DR.limit = Math.round(b.rt * lv.slack + 3); DR.timeLeft = DR.limit; DR.route = b.rt;
+  DR.limit = Math.round(b.rt * lv.slack + 3 + lv.extraT); DR.timeLeft = DR.limit; DR.route = b.rt;
   DR.phase = 'preview'; DR.t = DR.prevT = lv.preview; DR.latched = null;
   VIEW_K = drFitZoom(); resize(); camX = DR.cam[0]; camY = DR.cam[1]; beep(520, .08); SFX.pick && SFX.pick();
 }
@@ -7064,6 +7140,7 @@ function drStops(dt, list, depot) {
   const c = player; if (!c || c.dead) return;
   const sp = Math.hypot(c.vx, c.vy), lay = c.lay || 'g';
   const z = list.find(a => inRect(c.x, c.y, a.zone) && ((a.lay || 'g') === 'u' ? lay === 'u' : lay === 'g'));
+  DR.inZone = !!z && DR.latched !== z && (depot || DR.pk.some(p => !p.done && p.a === z));                   // let go of the stick in a live box and the car brakes itself
   if (!z) { DR.stopT = 0; DR.latched = null; DR.stopAt = null; return; }
   if (DR.latched === z) return;                          // already handled this stop: move off and come back
   if (sp < 22) { DR.stopT += dt; DR.stopAt = z; } else { DR.stopT = Math.max(0, DR.stopT - dt * 2); }
@@ -7109,7 +7186,7 @@ function drOver() {
   $('final').innerHTML = '<div class="drRes">' + row(r.cleared >= r.level ? 'Levels cleared' : 'Stopped at', r.cleared >= r.level ? (r.cleared - r.start + 1) + ' (to level ' + r.cleared + ')' : 'level ' + r.level + (r.cleared >= r.start ? ' · cleared ' + (r.cleared - r.start + 1) : '')) + (r.newBest ? row('Best', 'level ' + r.cleared + ' <em>NEW BEST</em>') : '') + row('Packages delivered', r.pk + ' · +' + r.earn + ' GP', 'plus') + (r.kits ? row('Repair kits picked up', r.kits) : '') +
     row('Repairs at the depot', r.missing + ' part' + (r.missing === 1 ? '' : 's') + ' · −' + r.charge + ' GP' + (r.charge < r.bill ? ' <small>(capped at ' + (r.old + r.earn) + ')</small>' : ''), 'minus') +
     row('🔩 Garage Points', r.old + ' → <b>' + r.bank + '</b>', 'bank') + '</div><p class="drBest">Best: level ' + DR.best.w + ' · ' + DR.best.p + ' packages · Restart plays level ' + DR.sel + ' again</p>';
-  $('card').classList.add('over'); $('card').classList.remove('teamRes', 'spBomb'); $('banner').classList.remove('show'); $('mpBack').style.display = 'none';
+  $('card').classList.add('over'); $('card').classList.remove('teamRes', 'spBomb'); $('banner').classList.remove('show'); netResUi(false);
   showAgain('delivery', 'Delivery Run · level ' + DR.sel);
   $('overlay').classList.remove('hidden'); renderHub();
 }
@@ -7232,7 +7309,7 @@ function drHud(dt) {
 
 if (typeof DEV_BUILD !== 'undefined' && DEV_BUILD) window.__dr = { DR, DRC, DR_ADDR, DR_DEPOT, startDelivery, drLevel, renderDrSheet, drRouteTime, drBatch, drSettle, get player() { return player; }, get cars() { return cars; }, get state() { return state; } };
 
-if (typeof DEV_BUILD !== 'undefined' && DEV_BUILD) window.__hr = { HR, HRC, FDM, FDI, get cars() { return cars; }, get player() { return player; }, get state() { return state; }, fdSees, fdH, fdCover, fdLayer, startHideSP, hrEnd, hrStandings, get arena() { return arena.id; }, get W() { return W; }, setPos(c, x, y, a, lay) { Object.assign(c, { x, y, a, vx: 0, vy: 0, lay: lay || 'g', ramp: null }); }, near(x, y, l) { return fdNearest(x, y, l || 'g'); }, hrClue, hrTick, sat, collide, fdCollide, rampT, fdRampAt };
+if (typeof DEV_BUILD !== 'undefined' && DEV_BUILD) window.__hr = { HR, HRC, HRX, FDM, FDI, get cars() { return cars; }, get player() { return player; }, get state() { return state; }, fdSees, fdH, fdCover, fdLayer, startHideSP, hrEnd, hrStandings, get arena() { return arena.id; }, get W() { return W; }, setPos(c, x, y, a, lay) { Object.assign(c, { x, y, a, vx: 0, vy: 0, lay: lay || 'g', ramp: null }); }, near(x, y, l) { return fdNearest(x, y, l || 'g'); }, hrClue, hrTick, sat, collide, fdCollide, rampT, fdRampAt };
 /* ---------- main menu hub ---------- */
 const HUB = { car: lsGet('scrapArenaHubCar', 'cruiser') };
 const carLocked = d => d.unlock > Math.max(maxWave, 1);
@@ -7355,7 +7432,7 @@ window.__sa = { get state() { return state; }, get wave() { return wave; }, get 
   spawnPickup() { spawnPickup(); }, get scrap() { return scrap; }, hitRegion(c, r, a) { const hl = (c.cL || L) / 2, hw = (c.cW || WD) / 2, lp = { front: [hl, 0], rear: [-hl, 0], left: [0, -hw], right: [0, hw] }[r], cp = toWorld(c, lp[0], lp[1]); c.inv = 0; c.armor = 0; return hitCar(c, cp, a === undefined ? player : a, 300, Math.cos(c.a), Math.sin(c.a)); }, get introT() { return introT; }, get joy() { return joy; }, setScrap(n) { scrap = n; }, get UP() { return UP; }, get barrels() { return barrels; }, get crusher() { return crusher; },
   perkHit(c, r, a) { const hl = (c.cL || L) / 2, hw = (c.cW || WD) / 2, lp = { front: [hl, 0], rear: [-hl, 0], left: [0, -hw], right: [0, hw] }[r], cp = toWorld(c, lp[0], lp[1]); c.inv = 0; return hitCar(c, cp, a, 300, Math.cos(c.a), Math.sin(c.a)); }, hubSetCar,
   get world() { return [W, H, CB, arena.id, OBST_C.length]; }, cloudSync, fetchPlayers, get cloud() { return CLOUD; }, get gar() { return GAR; }, openGarage, buyMod, equipMod, modUse, wantMod, get spikes() { return SPIKES; }, achGive, CMODS,
-  get mode() { return gameMode; }, get bomb() { return BOMB; }, bombKit() { bombKit(); }, get pickups() { return pickups; }, spec() { const w = specTarget(); return w ? w.pname : null; }, get lastPod() { return lastPod; }, set lastPod(v) { lastPod = v; podBtn(); }, get VS() { return VS; }, get cars() { return cars; }, teamOn, bombOn, startBombSP, openBomb, openClub, joinClub, get club() { return CLUB; }, clubWeek, clubEvent, renderHub, get hubCar() { return HUB.car; }, get player() { return player; }, bombState, setWaveNow(n) { wave = n; }, killAll() { for (const c of cars) if (!c.isPlayer && !c.dead) { c.dead = true; c.deadT = 0; } }, get checkpoint() { return getCheckpoint(); }, get wave() { return wave; }, get net() { return NET }, get netView() { return { role: NET.role, started: NET.started, room: NET.room, lobby: NET.lobby, mode: NET.mode, ping: NET.ping }; }, get carsInfo() { return cars.map(c => ({ id: c.id, p: c.isPlayer, pid: c.pid, name: c.pname, x: Math.round(c.x), y: Math.round(c.y), dead: c.dead, lost: c.lost, score: c.score || 0 })); }, get me() { return player ? { pid: player.pid, x: player.x, y: player.y, dead: player.dead } : null; }, get emotes() { return emotes.map(e => [e.c.isPlayer ? 'P' : e.c.type, e.face, e.cuss || '']); }, emote() { playerEmote(); }, set lastHit(v) { lastPlayerHitT = v; }, get lay() { return LAY; }, get wetMarks() { return wetMarks.length; }, get skids() { const n = performance.now(); return SKID.slices.filter(x => x.used && n - x.t0 < SKID.LIFE).length; }, skidAlpha() { const n = performance.now(); return SKID.slices.filter(x => x.used).map(x => +clamp((SKID.LIFE - (n - x.t0)) / SKID.FADE, 0, 1).toFixed(2)); }, setArenaNow(i) { setArena(i); }, get dev() { return devRun; }, get DEV() { return DEV; }, bossUpdateCount() { return cars.filter(c => c.boss && !c.dead).map(c => ({ k: c.bossKind, slam: !!c.slam, arm: c.arm ? +c.arm.ang.toFixed(2) : null, rage: !!c.rage, lost: c.lost })); }, get daily() { return daily; }, get kills() { return kills; }, get vs() { return { matchT: VS.matchT, score: VS.score.slice(), boss: VS.boss, bossState: VS.bossState, slots: NET.vs.slots.slice(), votes: Object.assign({}, NET.vs.votes) }; }, setVsTime(t) { VS.matchT = t; }, get teams() { return cars.filter(c => c.isPlayer).map(c => ({ pid: c.pid, team: c.team, k: c.kos || 0, d: c.deaths || 0, dmg: c.dmg || 0, dead: c.dead })); }, setMode(m) { gameMode = m; if (m === 'daily') todayDaily(); }, forceDaily(id) { daily = makeDaily(daily ? daily.day : torontoDay()); daily.mod = MODS.find(m => m.id === id); }, get oil() { return oilCv; }, endGame(w) { endGame(w); }, set score(v) { score = v; }, kill(type) { const c = cars.find(o => o.type === type && !o.dead); if (!c) return false; c.lost = 4; c.inv = 0; c.armor = 0; hitCar(c, [c.x, c.y - 13], player, 300, 0, 1); return true; }, god(on) { if (player) player.inv = on ? 1e9 : 0; }, setNitro(v) { player.nitro = v; } };
+  get mode() { return gameMode; }, get bomb() { return BOMB; }, hid(c) { return hiddenFrom(c); }, fade(c) { return carFade(c); }, get haz() { return { barrels, oil: oilCv, puddles: LAY && LAY.puddles, crusher, scrap: scrapItems }; }, bombKit() { bombKit(); }, get pickups() { return pickups; }, spec() { const w = specTarget(); return w ? w.pname : null; }, get lastPod() { return lastPod; }, set lastPod(v) { lastPod = v; podBtn(); }, get VS() { return VS; }, get cars() { return cars; }, teamOn, bombOn, startBombSP, openBomb, openClub, joinClub, get club() { return CLUB; }, clubWeek, clubEvent, renderHub, get hubCar() { return HUB.car; }, get player() { return player; }, bombState, setWaveNow(n) { wave = n; }, killAll() { for (const c of cars) if (!c.isPlayer && !c.dead) { c.dead = true; c.deadT = 0; } }, get checkpoint() { return getCheckpoint(); }, get wave() { return wave; }, get net() { return NET }, get netView() { return { role: NET.role, started: NET.started, room: NET.room, lobby: NET.lobby, mode: NET.mode, ping: NET.ping }; }, get carsInfo() { return cars.map(c => ({ id: c.id, p: c.isPlayer, pid: c.pid, name: c.pname, x: Math.round(c.x), y: Math.round(c.y), dead: c.dead, lost: c.lost, score: c.score || 0 })); }, get me() { return player ? { pid: player.pid, x: player.x, y: player.y, dead: player.dead } : null; }, get emotes() { return emotes.map(e => [e.c.isPlayer ? 'P' : e.c.type, e.face, e.cuss || '']); }, emote() { playerEmote(); }, set lastHit(v) { lastPlayerHitT = v; }, get lay() { return LAY; }, get wetMarks() { return wetMarks.length; }, get skids() { const n = performance.now(); return SKID.slices.filter(x => x.used && n - x.t0 < SKID.LIFE).length; }, skidAlpha() { const n = performance.now(); return SKID.slices.filter(x => x.used).map(x => +clamp((SKID.LIFE - (n - x.t0)) / SKID.FADE, 0, 1).toFixed(2)); }, setArenaNow(i) { setArena(i); }, get dev() { return devRun; }, get DEV() { return DEV; }, bossUpdateCount() { return cars.filter(c => c.boss && !c.dead).map(c => ({ k: c.bossKind, slam: !!c.slam, arm: c.arm ? +c.arm.ang.toFixed(2) : null, rage: !!c.rage, lost: c.lost })); }, get daily() { return daily; }, get kills() { return kills; }, get vs() { return { matchT: VS.matchT, score: VS.score.slice(), boss: VS.boss, bossState: VS.bossState, slots: NET.vs.slots.slice(), votes: Object.assign({}, NET.vs.votes) }; }, setVsTime(t) { VS.matchT = t; }, get teams() { return cars.filter(c => c.isPlayer).map(c => ({ pid: c.pid, team: c.team, k: c.kos || 0, d: c.deaths || 0, dmg: c.dmg || 0, dead: c.dead })); }, setMode(m) { gameMode = m; if (m === 'daily') todayDaily(); }, forceDaily(id) { daily = makeDaily(daily ? daily.day : torontoDay()); daily.mod = MODS.find(m => m.id === id); }, get oil() { return oilCv; }, endGame(w) { endGame(w); }, set score(v) { score = v; }, kill(type) { const c = cars.find(o => o.type === type && !o.dead); if (!c) return false; c.lost = 4; c.inv = 0; c.armor = 0; hitCar(c, [c.x, c.y - 13], player, 300, 0, 1); return true; }, god(on) { if (player) player.inv = on ? 1e9 : 0; }, setNitro(v) { player.nitro = v; } };
 })();
 </script>
 </body>
