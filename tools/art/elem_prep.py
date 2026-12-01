@@ -14,9 +14,12 @@ for g,files in [('hazards',['barrel','oil_1','oil_2','oil_3','puddle_1','puddle_
 for f in sorted(os.listdir(S+'obstacles')):
     if not f.endswith('.png') or f.startswith('elements'): continue
     im=Image.open(S+'obstacles/'+f).convert('RGBA'); W,H=im.size
-    a=im.getchannel('A'); off=(round(H*.07)+2, round(H*.09)+2)
-    sh=Image.new('L',(W,H),0); sh.paste(a,off); sh=sh.filter(ImageFilter.GaussianBlur(max(2,H*.03))); sh=sh.point(lambda v:int(v*.42))
-    base=Image.new('RGBA',(W,H),(0,0,0,0)); base.putalpha(sh); base.alpha_composite(im)
+    a=im.getchannel('A'); base=Image.new('RGBA',(W,H),(0,0,0,0)); L=max(W,H)*.5+H*.5
+    def shad(dx,dy,blur,op):
+        sh=Image.new('L',(W,H),0); sh.paste(a,(round(dx),round(dy))); sh=sh.filter(ImageFilter.GaussianBlur(max(1,blur))); return sh.point(lambda v:int(v*op))
+    from PIL import ImageChops
+    m=ImageChops.lighter(shad(L*.07,L*.035,L*.022,.42), shad(L*.012,L*.014,L*.01,.55))   # cast shadow to the right, contact shadow at the base
+    base.putalpha(m); base.alpha_composite(im)
     base=base.resize((W//2,H//2),Image.LANCZOS); base.save(O+'obj_'+f[:-4]+'.webp','WEBP',quality=90,alpha_quality=95,method=6)
 for k in ['crane','dozer','twin']:
     Image.open(S+f'optional/boss_{k}.png').convert('RGBA').resize((600,375),Image.LANCZOS).save(O+f'boss_{k}.webp','WEBP',quality=90,alpha_quality=95,method=6)
