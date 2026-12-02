@@ -1,0 +1,161 @@
+{
+ "bg": {
+  "town": "maps/bg_town.jpg",
+  "junk": "maps/bg_junk.jpg",
+  "docks": "maps/bg_docks.jpg",
+  "depot": "maps/bg_depot.jpg"
+ },
+ "cars": {
+  "cruiser": "cars/cruiser.webp",
+  "dart": "cars/dart.webp",
+  "bruiser": "cars/bruiser.webp",
+  "drifter": "cars/drifter.webp",
+  "hauler": "cars/hauler.webp",
+  "rocket": "cars/rocket.webp",
+  "fortress": "cars/fortress.webp",
+  "phantom": "cars/phantom.webp",
+  "dozer": "cars/dozer.png",
+  "crane": "cars/crane.png",
+  "police": "cars/police.png",
+  "taxi": "cars/taxi.png",
+  "van": "cars/van.png",
+  "delivery": "cars/delivery.png",
+  "ambulance": "cars/ambulance.png",
+  "garbage": "cars/garbage.png",
+  "firetruck": "cars/firetruck.png"
+ },
+ "obj": {
+  "town": {
+   "tires": "obstacles/town_tires.webp",
+   "slabs": "obstacles/town_slabs.webp",
+   "wrecks": "obstacles/town_wrecks.webp",
+   "barriers": "obstacles/town_barriers.webp",
+   "drums": "obstacles/town_drums.webp",
+   "crates": "obstacles/town_crates.webp"
+  },
+  "junk": {
+   "crushed": "obstacles/junk_crushed.webp",
+   "drums": "obstacles/junk_drums.webp",
+   "tires": "obstacles/junk_tires.webp",
+   "wrecks": "obstacles/junk_wrecks.webp",
+   "slabs": "obstacles/junk_slabs.webp",
+   "barriers": "obstacles/junk_barriers.webp"
+  },
+  "docks": {
+   "crates": "obstacles/docks_crates.webp",
+   "drums": "obstacles/docks_drums.webp",
+   "tires": "obstacles/docks_tires.webp",
+   "barriers": "obstacles/docks_barriers.webp",
+   "wrecks": "obstacles/docks_wrecks.webp",
+   "crushed": "obstacles/docks_crushed.webp"
+  }
+ },
+ "el": {
+  "barrel": "elements/barrel.webp",
+  "oil_1": "elements/oil_1.webp",
+  "oil_2": "elements/oil_2.webp",
+  "oil_3": "elements/oil_3.webp",
+  "puddle_1": "elements/puddle_1.webp",
+  "puddle_2": "elements/puddle_2.webp",
+  "puddle_3": "elements/puddle_3.webp",
+  "crusher_base": "elements/crusher_base.webp",
+  "crusher_base_warn": "elements/crusher_base_warn.webp",
+  "crusher_head": "elements/crusher_head.webp",
+  "crusher_pillar": "elements/crusher_pillar.webp",
+  "pickup_repair": "elements/pickup_repair.webp",
+  "pickup_armor": "elements/pickup_armor.webp",
+  "pickup_nitro": "elements/pickup_nitro.webp",
+  "scrap_1": "elements/scrap_1.webp",
+  "scrap_2": "elements/scrap_2.webp",
+  "scrap_3": "elements/scrap_3.webp",
+  "bomb": "elements/bomb.webp",
+  "spikes": "elements/spikes.webp",
+  "goo": "elements/goo.webp",
+  "smoke": "elements/smoke.webp"
+ },
+ "tile": {
+  "cruiser": "ui/tile_cruiser.webp",
+  "dart": "ui/tile_dart.webp",
+  "bruiser": "ui/tile_bruiser.webp",
+  "drifter": "ui/tile_drifter.webp",
+  "hauler": "ui/tile_hauler.webp",
+  "rocket": "ui/tile_rocket.webp",
+  "fortress": "ui/tile_fortress.webp",
+  "phantom": "ui/tile_phantom.webp"
+ },
+ "boss": {
+  "crane": "ui/boss_crane.webp",
+  "dozer": "ui/boss_dozer.webp",
+  "twin": "ui/boss_twin.webp"
+ },
+ "show": {
+  "cruiser": "ui/show_cruiser.webp",
+  "dart": "ui/show_dart.webp",
+  "bruiser": "ui/show_bruiser.webp",
+  "drifter": "ui/show_drifter.webp",
+  "hauler": "ui/show_hauler.webp",
+  "rocket": "ui/show_rocket.webp",
+  "fortress": "ui/show_fortress.webp",
+  "phantom": "ui/show_phantom.webp"
+ },
+ "icon": {
+  "club": {
+   "reapers": {
+    "": "icons/club_reapers.webp",
+    "C": "icons/club_reapers_champion.webp",
+    "R": "icons/club_reapers_chrome.webp",
+    "CR": "icons/club_reapers_champion_chrome.webp"
+   },
+   "vipers": {
+    "": "icons/club_vipers.webp",
+    "C": "icons/club_vipers_champion.webp",
+    "R": "icons/club_vipers_chrome.webp",
+    "CR": "icons/club_vipers_champion_chrome.webp"
+   },
+   "bulls": {
+    "": "icons/club_bulls.webp",
+    "C": "icons/club_bulls_champion.webp",
+    "R": "icons/club_bulls_chrome.webp",
+    "CR": "icons/club_bulls_champion_chrome.webp"
+   },
+   "owls": {
+    "": "icons/club_owls.webp",
+    "C": "icons/club_owls_champion.webp",
+    "R": "icons/club_owls_chrome.webp",
+    "CR": "icons/club_owls_champion_chrome.webp"
+   },
+   "kings": {
+    "": "icons/club_kings.webp",
+    "C": "icons/club_kings_champion.webp",
+    "R": "icons/club_kings_chrome.webp",
+    "CR": "icons/club_kings_champion_chrome.webp"
+   },
+   "wolves": {
+    "": "icons/club_wolves.webp",
+    "C": "icons/club_wolves_champion.webp",
+    "R": "icons/club_wolves_chrome.webp",
+    "CR": "icons/club_wolves_champion_chrome.webp"
+   }
+  },
+  "mod": {
+   "flipper": "icons/mod_flipper.webp",
+   "plow": "icons/mod_plow.webp",
+   "spikes": "icons/mod_spikes.webp",
+   "doors": "icons/mod_doors.webp",
+   "goo": "icons/mod_goo.webp",
+   "smoke": "icons/mod_smoke.webp",
+   "harpoon": "icons/mod_harpoon.webp",
+   "repair": "icons/mod_repair.webp"
+  },
+  "daily": {
+   "oil": "icons/daily_oil.webp",
+   "glass": "icons/daily_glass.webp",
+   "nitro": "icons/daily_nitro.webp",
+   "heavy": "icons/daily_heavy.webp",
+   "barrels": "icons/daily_barrels.webp",
+   "bossrush": "icons/daily_bossrush.webp",
+   "nogarage": "icons/daily_nogarage.webp",
+   "scrap": "icons/daily_scrap.webp"
+  }
+ }
+}

@@ -1,5 +1,6 @@
 // Scrap Arena — Cloudflare Worker: serves the game from GitHub + leaderboard/daily API (D1 binding: DB)
-const SRC = 'https://raw.githubusercontent.com/nevinpaul1-arch/scrap-arena/main/index.html';
+const SRC = 'https://raw.githubusercontent.com/nevinpaul1-arch/scrap-arena/';
+const base = (env, branch) => (env.SRC_BASE ? env.SRC_BASE.replace('{branch}', branch) : SRC + branch + '/');   // SRC_BASE: local testing only
 const TZ = 'America/Toronto';
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type' };
 
@@ -272,12 +273,21 @@ export default {
     const sm = rest.match(/^\/(manifest\.webmanifest|sw\.js|icons\/[a-z0-9-]+\.png)$/);
     if (sm) {
       const f = sm[1], ct = f.endsWith('.png') ? 'image/png' : f.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/manifest+json';
-      const fr = await fetch(SRC.replace('/main/index.html', '/' + branch + '/pwa/' + f) + (isDev ? '?t=' + Date.now() : ''), isDev ? { cf: { cacheTtl: 0 } } : { cf: { cacheTtl: 300, cacheEverything: true } });
+      const fr = await fetch(base(env, branch) + 'pwa/' + f + (isDev ? '?t=' + Date.now() : ''), isDev ? { cf: { cacheTtl: 0 } } : { cf: { cacheTtl: 300, cacheEverything: true } });
       if (!fr.ok) return new Response('not found', { status: 404 });
       return new Response(fr.body, { headers: { 'content-type': ct, 'cache-control': (f === 'sw.js' || isDev) ? 'no-cache' : 'public, max-age=3600', 'x-content-type-options': 'nosniff' } });
     }
+    // game files: named by their content hash (tools/build.py), so they never change and can be kept for a year
+    const gm = rest.match(/^\/(game-[0-9a-f]{8}\.(js|css)|vendor\/[a-z0-9]+-[0-9a-f]{8}\.js|assets\/[a-z0-9_]+(?:\/[a-z0-9_]+)*-[0-9a-f]{8}\.(webp|jpg|png))$/);
+    if (gm) {
+      const f = gm[1], ext = f.slice(f.lastIndexOf('.') + 1);
+      const ct = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' }[ext];
+      const fr = await fetch(base(env, branch) + f, { cf: { cacheTtl: 31536000, cacheEverything: true } });
+      if (!fr.ok) return new Response('not found', { status: 404, headers: { 'cache-control': 'no-store' } });
+      return new Response(fr.body, { headers: { 'content-type': ct, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*' } });
+    }
     if (rest !== '/' && rest !== '/index.html') return Response.redirect(url.origin + pre + '/', 302);
-    const r = await fetch(isDev ? SRC.replace('/main/', '/' + branch + '/') + '?t=' + Date.now() : SRC, isDev ? { cf: { cacheTtl: 0 } } : { cf: { cacheTtl: 120, cacheEverything: true } });
+    const r = await fetch(base(env, branch) + 'index.html' + (isDev ? '?t=' + Date.now() : ''), isDev ? { cf: { cacheTtl: 0 } } : { cf: { cacheTtl: 120, cacheEverything: true } });
     if (!r.ok) return new Response('Game temporarily unavailable', { status: 502 });
     return new Response(r.body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': isDev ? 'no-store' : 'public, max-age=60', 'x-content-type-options': 'nosniff' } });
   }

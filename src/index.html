@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scrap Arena">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Scrap Arena - Car Smash</title>
+<link rel="stylesheet" href="{{CSS}}">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="netInfo" style="display:none"></div><div id="netStatus" style="display:none"></div>
+<div id="vsBar"><span class="ap pb"></span><b class="b">0</b><span class="t">3:00</span><b class="r">0</b><span class="ap pr"></span></div>
+<div id="respawnMsg"></div><div id="bombMsg"></div><div id="achToast"></div><div id="modHud"></div>
+<div id="hud">
+  <div class="stats"><span>WAVE <b id="hw">1</b></span><span>SCORE <b id="hs">0</b></span><span>BEST <b id="hb">0</b></span><span>SCRAP <b id="hsc" style="color:#ffd166">0</b></span><span>CAR <b id="hc" style="font-size:14px">-</b></span></div>
+  <div id="status">
+    <canvas id="hudCar" width="240" height="120"></canvas>
+    <div class="nosCol">
+      <div class="lbl"><span>NITRO</span><kbd>Shift</kbd></div>
+      <div id="nos"><b></b></div>
+      <div id="armorTag">ARMOR ON</div>
+    </div>
+  </div>
+</div>
+<div id="combo"></div>
+<div id="banner"></div>
+<div id="touch">
+  <div id="joyZone"></div>
+  <div id="joy"><div id="joyKnob"></div></div>
+  <div id="tbtns"><button id="bMod"></button><button id="bPass">PASS<small>💣</small></button><button id="bNos" data-k="nos">NOS</button><button id="bDrift" data-k="hand">BRAKE</button></div>
+</div>
+<div id="mute">Shift = nitro &middot; M = mute &middot; R = restart</div>
+<div id="select" class="hidden">
+  <div id="selWrap">
+    <button class="backBtn" id="selBack">&larr; MENU</button>
+    <h2 id="selTitle">CHOOSE YOUR CAR</h2>
+    <div id="selSub"></div>
+    <div id="paints"></div>
+    <div id="garage"></div>
+    <div id="selGrid"></div>
+    <div id="selInfo"></div>
+    <div id="selTools"><button id="openGarage">🛠 PIT STOP</button><button id="openRoad">🛣 ROAD AHEAD</button></div>
+    <div id="road"></div>
+    <div id="sheetBg" class="hidden"></div><button id="sheetX" aria-label="Close">✕</button>
+  </div>
+  <div id="selBar">
+    <button id="selCont" class="hidden"></button><button id="selGo">DRIVE</button>
+    <small>Click a car, then DRIVE (or use the left/right arrow keys and Enter).</small>
+  </div>
+</div>
+<button id="pauseBtn" aria-label="Pause">❚❚</button><button id="chatBtn" aria-label="Chat" data-openchat="r">💬<em id="chatBtnN" class="zero">0</em></button><div id="chatFeed"></div>
+<div id="hrDanger"></div><div id="hrHud" class="hidden"><div class="hrTop"><span id="hrRole"></span><span id="hrSeen"></span><b id="hrClock"></b><i id="hrNos" title="Nitro"><b></b></i><small id="hrSub"></small></div><div id="hrClue"></div><canvas id="hrMini" width="300" height="220"></canvas></div>
+<div id="drHud" class="hidden"><div class="drTop"><span id="drWave"></span><b id="drTime"></b><span id="drCash"></span><span id="drParts"></span><i id="drNos"><b></b></i></div><div id="drPk"></div><div id="drPrev" class="hidden"><b></b></div><div id="drArrow" class="hidden">➤</div></div>
+<div id="hrCover" class="hidden"><div><small>SEEKERS RELEASE IN</small><b id="hrCoverN">8</b><span>The hider is getting away. Get ready.</span></div></div>
+<div id="pauseMenu" class="hidden"><div class="pm"><h2>PAUSED</h2><button id="pmResume">RESUME</button><button id="pmMenu">MAIN MENU</button><button id="pmHap" class="pmHap"></button><small id="pmNote"></small></div></div>
+<div id="devPanel" class="hidden"><div class="dp">
+  <h2>🛠 DEVELOPER MODE</h2><div class="sub">Jump straight into any wave. Dev runs are never saved or sent to the leaderboard, and don't unlock cars.</div>
+  <h4>START AT WAVE</h4><div class="waves" id="devWaves"></div>
+  <h4>CAR</h4><div class="opt" id="devCars"></div>
+  <h4>CAR MOD <small>(fitted for this dev run, owned or not)</small></h4><div class="opt" id="devCmods"></div>
+  <h4>OPTIONS</h4><div class="opt" id="devOpts"></div>
+  <h4>DAILY MODIFIER (optional)</h4><div class="opt" id="devMods"></div>
+  <h4>GARAGE TOOLS <small>(changes your saved garage on this device)</small></h4><div class="opt" id="devGar"></div>
+  <div class="row2"><button id="devClose">CLOSE</button><button id="devBomb">💣 BOMB RUN</button><button id="devGo">PLAY WAVE 1</button></div>
+</div></div>
+<div id="devTag">DEV RUN</div>
+<div id="overlay">
+  <div id="card">
+    <div id="hub">
+      <div class="hubBg"><i class="sw s1"></i><i class="sw s2"></i><i class="sw s3"></i><div class="sparks"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div></div>
+      <header class="hubTop">
+        <div class="logo"><span class="l1">SCRAP</span><span class="l2">ARENA</span><small>DEMOLITION DERBY</small></div>
+        <div class="profile" id="hubProfile"><button class="pBadge" id="hubPBadge" title="Motor club"></button><div class="pTxt"><span class="pNameSlot" id="pnameSlot"></span><small id="hubRank"></small></div></div>
+        <div class="topBtns"><button id="hubChat" class="plBtn" title="Chat" data-openchat="">💬<span>CHAT</span><em id="hubChatN" class="zero">0</em></button><button id="hubPlayers" class="plBtn" title="Players">👥<span>PLAYERS</span><em id="hubOnline" class="zero">0</em></button><button id="hubGarage" class="garBtn" title="Garage">🔧<span>GARAGE</span><em>🔩 <b id="hubGp">0</b></em></button><button id="hubBoard" title="Leaderboard">🏆<span>RANKS</span></button><button id="hubHow" title="How to play">❓<span>HOW</span></button><button id="hubInstall" class="hidden" title="Install">📲<span>APP</span></button><button id="hubFs" title="Fullscreen">⛶</button><button id="hubDev" title="Dev">🛠</button></div>
+      </header>
+      <div class="hubMain">
+        <nav class="modes">
+          <button class="tile t-waves" id="tWaves"><span class="ico">🔥</span><span class="tt"><b>WAVES</b><small id="tWavesSub">Endless waves</small></span><em class="tag" id="tCont"></em></button>
+          <button class="tile t-daily" id="tDaily"><span class="ico" id="tDailyIco">📅</span><span class="tt"><b>DAILY</b><small id="tDailySub">Same challenge for everyone</small></span><em class="tag" id="tStreak"></em></button>
+          <button class="tile t-bomb" id="tBomb"><span class="ico">💣</span><span class="tt"><b>BOMB RUN</b><small>3v3 · one life each</small></span></button>
+          <button class="tile t-hide" id="tHide"><span class="ico">👀</span><span class="tt"><b>HIDE &amp; RUN</b><small>Hide or hunt</small></span></button>
+          <button class="tile t-drive" id="tDeliver"><span class="ico">📦</span><span class="tt"><b>DELIVERY</b><small>From memory</small></span><em class="tag new">NEW</em></button>
+          <button class="tile t-online" id="tOnline"><span class="ico">🌐</span><span class="tt"><b>ONLINE</b><small>With friends</small></span><em class="tag live">LIVE</em></button>
+        </nav>
+        <section class="stage" id="hubStage">
+          <div class="cone"></div><div class="floor"><i></i></div>
+          <img id="hubCar" alt="">
+          <div class="lockOv hidden" id="hubLock"><i></i><b id="hubLockTxt"></b></div>
+          <img id="hubBadge" class="sticker" alt="">
+          <button class="nav prev" id="hubPrev" aria-label="Previous car">‹</button><button class="nav next" id="hubNext" aria-label="Next car">›</button>
+          <div class="plate"><div class="pl1"><b id="hubCarName"></b><small id="hubCarRole"></small></div><div class="pstats" id="hubStats"></div><div class="perkline" id="hubPerk"></div><button class="modChip" id="hubMod"></button></div>
+          <div class="dots" id="hubDots"></div>
+        </section>
+        <aside class="clubCard" id="hubClub"></aside>
+      </div>
+      <footer class="hubFoot"><div class="tick"><span id="hubTicker"></span></div></footer>
+    </div>
+    <h1>SCRAP <span>ARENA</span></h1>
+    <p class="intro">Ram the other cars. <b>Where you hit decides what falls off</b> &mdash; hood, bumper, trunk, doors. Lose all 5 parts and you're wrecked. Chain hits for combos, pin cars against walls for double damage, and grab repair, armor and nitro pickups. Watch out for new enemy types as the waves go on. Arrows at the screen edge point to cars you can't see. Collect scrap from wrecks to buy upgrades, and watch for oil, barrels and the boss every 5th wave.</p>
+    <div class="keys" id="keysBox">
+      <span><kbd>&uarr;</kbd></span><span>Gas</span>
+      <span><kbd>&darr;</kbd></span><span>Brake / reverse</span>
+      <span><kbd>&larr;</kbd><kbd>&rarr;</kbd></span><span>Steer</span>
+      <span><kbd>Space</kbd></span><span>Handbrake drift</span>
+      <span><kbd>Shift</kbd></span><span>Nitro boost (fills from hits and drifts)</span>
+    </div>
+    <p class="hint" style="font-size:13px;color:#8791a1">Taps and slow bumps don't count &mdash; hit hard. Clearing a wave repairs 2 of your parts. You pick a car at the start and after every 2 waves, and the arena changes too. New cars unlock as you go and stay unlocked. Progress and scores are saved in this browser.</p>
+    <div id="final"></div>
+    <div id="clubAwardBox"></div>
+    <input id="pname" maxlength="14" placeholder="Your name" autocomplete="off" spellcheck="false">
+    <div id="modes">
+      <button id="go">WAVES<small>Endless waves · unlock cars</small></button>
+      <button id="goCont" class="hidden">CONTINUE</button>
+      <button id="goDaily">DAILY<small id="dailySub">Same challenge for everyone today</small></button>
+      <button id="goBomb">BOMB RUN<small>3v3 vs bots · The Depot</small></button>
+      <button id="goOnline">ONLINE<small>Co-op · Team Derby · Bomb Run</small></button>
+    </div>
+    <div id="dailyBox"></div>
+    <div id="menuLinks"><button id="mpBack" style="display:none">↩ Back to lobby</button><button id="goAgain" class="hidden">↻ Restart</button><button id="againCont" class="hidden"></button><button id="goHome">🏠 Home</button><button id="howBtn">❓ How to play</button><button id="installBtn" class="hidden">📲 Install app</button></div>
+    <div id="board"></div>
+  </div>
+</div>
+<div id="installSheet" class="hidden"><div class="hs">
+  <button class="shClose" data-close="installSheet">✕</button>
+  <h2>📲 Install Scrap Arena</h2>
+  <div id="installSteps"></div>
+  <p style="color:#8791a1;font-size:12.5px;margin:8px 0 0">Once installed it opens fullscreen from your home screen, with no browser bars, and single-player works offline.</p>
+</div></div>
+<div id="howSheet" class="hidden"><div class="hs">
+  <button class="shClose" data-close="howSheet">✕</button>
+  <h2>HOW TO PLAY</h2>
+  <p><b>Where you hit decides what falls off</b>: hood, bumper, trunk, doors. Lose all 5 parts and you're wrecked. Hit hard; taps don't count.</p>
+  <ul>
+    <li><b>Joystick</b> (left thumb): point where you want to go. Pull back to brake and reverse.</li>
+    <li><b>BRAKE</b>: hold to slide around corners. Drifting fills nitro. In Delivery, hold it at low speed to stop dead.</li>
+    <li><b>NOS</b>: hold for a burst of speed.</li>
+    <li><b>J-turn</b>: while reversing, flick the stick a quarter turn to one side and straight back. The car whips round 180° that way. Keyboard: hold ↓ and double-tap ← or →.</li>
+    <li><b>Shake your phone</b> to show how you feel.</li>
+  </ul>
+  <p><b>💣 Bomb Run</b> (3v3, alone with bots or online): a bomb drops in an amber ring in the first 10 s. It's played on its own big map, The Depot, with two sites per team (A and B). Carry the bomb into one of theirs and stay still for 5 s to blow it up (+1 point, everyone respawns). Press F (or PASS) to lob it to a team-mate over the low barriers. Wreck the carrier to make them drop it.</p>
+  <p><b>🔧 Garage &amp; mods</b>: achievements pay out Garage Points (GP). Spend them in the Garage on car mods like the Flipper, Spike Drop or Harpoon. Fit one at a time; active mods go on the <b>MOD</b> button (key <b>C</b>) with a cooldown, passive ones are always on. Mods are off in the Daily.</p>
+  <p><b>🏁 Motor clubs</b>: tap the badge at the top of the menu to join one. Its badge goes on your car, every game earns club points, and clubs race in a new event each week.</p>
+  <p><b>Unlocked cars</b> are stronger and each has a perk: 🌀 Drifter, 🐂 Hauler, 🔥 Rocket, 🛡 Fortress, 👻 Phantom.</p>
+  <p>Chain hits for combos, pin cars against walls for double damage, grab 🔧 repair, 🛡 armor and ⚡ nitro pickups. Arrows at the screen edge point to cars you can't see. Clearing a wave repairs 2 parts. A boss shows up every 5th wave.</p>
+</div></div>
+<div id="bombSheet" class="bigSheet hidden"><div class="bs">
+  <div class="modeHead"><button class="backBtn" data-close="bombSheet">&larr; MENU</button>
+  <h2>💣 BOMB RUN <small style="font:700 13px system-ui;color:#8d97a8;letter-spacing:.08em">3v3 · THE DEPOT · YOU + 2 BOTS vs 3 BOTS · FIRST TO 3</small></h2></div>
+  <div class="bsGrid">
+    <div><h4 class="bsH4">YOUR CAR</h4><div id="bsCars"></div></div>
+    <div><h4 class="bsH4">BOTS</h4><div id="bsDiff"><button data-d="0">ROOKIE<small>slow, forgiving</small></button><button data-d="1">PRO<small>a fair fight</small></button><button data-d="2">LEGEND<small>fast and mean</small></button></div>
+      <button id="bsGo">START MATCH</button>
+      <h4 class="bsH4">HOW IT WORKS</h4>
+      <ol class="bsRules"><li><b>One life per round.</b> Wrecked cars sit out until the next one, so pick your fights.</li><li>Take the round by parking the bomb (<b>amber ring</b>) in one of <b>their sites (A or B)</b> for <b>5 s</b>, or by wrecking their whole team.</li><li>After <b>75 s</b>, more cars left wins it. <b>Pass</b> with <b>F</b> / <b>PASS</b>; anyone can catch.</li><li><b>🔧 Repair kits</b> turn up now and then (damaged cars only). <b>First to 3</b> wins.</li></ol>
+      </div>
+  </div>
+</div></div>
+<div id="drSheet" class="bigSheet hidden"><div class="bs">
+  <div class="modeHead"><button class="backBtn" data-close="drSheet">&larr; MENU</button>
+  <h2>📦 DELIVERY RUN <small style="font:700 13px system-ui;color:#8d97a8;letter-spacing:.08em">FOUNDRY DISTRICT · LEARN THE CITY</small></h2></div>
+  <div class="bsGrid">
+    <div><h4 class="bsH4">YOUR CAR <small style="color:#8d97a8;font-weight:700;letter-spacing:0">(same tune for everyone)</small></h4><div id="dsCars"></div>
+      <div class="dsLvHead"><h4 class="bsH4">LEVEL</h4><div id="dsStats" class="dsStats"></div></div><div id="dsLv" class="dsLv"></div></div>
+    <div><button id="dsGo">START LEVEL 1</button>
+      <h4 class="bsH4">HOW IT WORKS</h4>
+      <ol class="bsRules"><li>Load up at the <b>depot</b>. The addresses show <b>once</b>; bigger batches get longer to look.</li><li>Stop in the right curb or bay for a moment to drop each package, in any order. <b>5 GP</b> each the first time you play a level, <b>1 GP</b> on replays.</li><li>Beat the clock, then head back to the depot for the next level. Lose and you can start again <b>from the level you reached</b>.</li><li>Traffic honks if you hit it. Some cars hit back. Damage carries over; missing parts cost <b>2 GP</b> each at the end.</li></ol>
+    </div>
+  </div>
+</div></div>
+<div id="hideSheet" class="bigSheet hidden"><div class="bs">
+  <div class="modeHead"><button class="backBtn" data-close="hideSheet">&larr; MENU</button>
+  <h2>👀 HIDE &amp; RUN <small style="font:700 13px system-ui;color:#8d97a8;letter-spacing:.08em">FOUNDRY DISTRICT · YOU HIDE · BOTS SEEK · 90 S</small></h2></div>
+  <div class="bsGrid">
+    <div><h4 class="bsH4">YOUR CAR <small style="color:#8d97a8;font-weight:700;letter-spacing:0">(everyone gets the same tune)</small></h4><div id="hsCars"></div></div>
+    <div><h4 class="bsH4">SEEKERS</h4><div id="hsBots" class="hsBots"><button data-n="1">1<small>one hunter</small></button><button data-n="2">2<small>a pair</small></button><button data-n="3">3<small>a pack</small></button></div>
+      <button id="hsGo">START</button><div id="hsBest" class="hsBest"></div>
+      <h4 class="bsH4">HOW IT WORKS</h4>
+      <ol class="bsRules"><li>You get an <b>8 s head start</b> while the seekers wait in the staging lot.</li><li>Hide under roofs, in garages, the tunnel or the parking deck, or keep moving. A seeker who can't see you can't find you.</li><li><b>One touch</b> from a seeker ends it. Survive <b>90 s</b> to escape.</li><li>Seekers get <b>clues</b>: the district you were in, then a tight area near the end.</li></ol>
+    </div>
+  </div>
+</div></div>
+<div id="garageSheet" class="bigSheet hidden"><div class="bs garBs"><button class="shClose" data-close="garageSheet">✕</button>
+  <div class="garHead"><h2>🔧 GARAGE</h2><span class="gpChip">🔩 <b id="garGp">0</b> GP</span></div>
+  <div id="garTabs"><button data-gt="cars">🚗 CARS</button><button data-gt="driver">🧑‍🚀 DRIVER</button><button data-gt="mods">⚙️ MODS</button><button data-gt="ach">🏆 ACHIEVEMENTS</button></div>
+  <div id="garBody"></div></div></div>
+<div id="chatSheet" class="bigSheet hidden"><div class="bs chatBs"><button class="shClose chX" data-close="chatSheet">✕</button>
+  <div id="chatTabs"></div>
+  <div id="chatBody"></div>
+  <div id="chatQuick"></div>
+  <div class="chatRow"><input id="chatIn" maxlength="140" placeholder="Message… (be nice)" autocomplete="off" enterkeyhint="send"><button id="chatSend">SEND</button></div>
+  <div class="chatFoot"><span id="chatErr"></span><span id="chatMuted"></span><small>Tap a name to mute. Swearing is filtered.</small></div></div></div>
+<div id="playersSheet" class="bigSheet hidden"><div class="bs"><button class="shClose" data-close="playersSheet">✕</button>
+  <div class="garHead"><h2>👥 PLAYERS</h2><span class="gpChip plChip" id="plCount">0 online</span></div>
+  <div id="plTabs"><button data-pt="online">🟢 ONLINE</button><button data-pt="clubs">🏁 CLUBS</button><button data-pt="save">☁️ MY SAVE</button></div>
+  <div id="plBody"></div></div></div>
+<div id="clubSheet" class="bigSheet hidden"><div class="bs"><button class="shClose" data-close="clubSheet">✕</button><h2>🏁 MOTOR CLUBS</h2><div id="clubBody"></div></div></div>
+<div id="boardSheet" class="bigSheet hidden"><div class="bs" style="width:min(620px,100%)"><button class="shClose" data-close="boardSheet">✕</button><h2>🏆 LEADERBOARD</h2><div id="boardBody"></div></div></div>
+<div id="mpPanel" class="hidden"><div class="mp">
+  <div class="modeHead"><button id="mpClose" class="backBtn" aria-label="Back to menu">&larr; MENU</button><h2>🌐 PLAY ONLINE</h2></div>
+  <div id="mpHome">
+    <div class="mpTabs"><button data-m="coop" class="on">🤝 CO-OP</button><button data-m="versus">💥 VERSUS</button></div>
+    <div class="sub" id="mpTabSub"></div>
+    <h4>YOUR CAR</h4><div class="opt" id="mpCars"></div>
+    <div class="row2"><button id="mpCreateCoop">CREATE CO-OP ROOM</button><button id="mpCreateVs" class="hidden">CREATE VERSUS ROOM</button></div>
+    <h4>JOIN A FRIEND</h4><div class="join"><input id="mpCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters"><button id="mpJoin">JOIN</button></div>
+    <div class="msg" id="mpMsg"></div>
+  </div>
+  <div id="mpLobby" class="hidden">
+    <div class="code">ROOM CODE <b id="mpRoom"></b> <button id="mpShare">Invite link</button></div>
+    <div class="mode"><span id="mpModeTxt"></span> <button id="mpModeSw"></button></div>
+    <div id="mpPlayers"></div>
+    <div id="lobChat"></div>
+    <div class="lobBottom"><div class="lobCar"><h4>YOUR CAR</h4><div class="opt" id="mpCars2"></div></div>
+    <div class="row2"><button id="mpLeave">LEAVE</button><button id="mpStart">START MATCH</button></div></div>
+    <div class="msg" id="mpWait">Waiting for the host to start...</div>
+    <div class="msg" id="mpMsg2"></div>
+  </div>
+</div></div>
+
+<button class="fsBtn" id="fsMenu" title="Fullscreen">⛶</button>
+<button class="fsBtn" id="fsGame" title="Fullscreen">⛶</button>
+<div id="rotate"><div class="ph"></div><div>Turn your device sideways</div><small>Scrap Arena plays in landscape only. Turn off rotation lock if the screen doesn't turn.</small></div>
+<script src="{{JS}}"></script>
+</body>
+</html>
