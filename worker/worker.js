@@ -278,10 +278,10 @@ export default {
       return new Response(fr.body, { headers: { 'content-type': ct, 'cache-control': (f === 'sw.js' || isDev) ? 'no-cache' : 'public, max-age=3600', 'x-content-type-options': 'nosniff' } });
     }
     // game files: named by their content hash (tools/build.py), so they never change and can be kept for a year
-    const gm = rest.match(/^\/(game-[0-9a-f]{8}\.(js|css)|vendor\/[a-z0-9]+-[0-9a-f]{8}\.js|assets\/[a-z0-9_]+(?:\/[a-z0-9_]+)*-[0-9a-f]{8}\.(webp|jpg|png))$/);
+    const gm = rest.match(/^\/(game-[0-9a-f]{8}\.(js|css)|vendor\/[a-z0-9]+-[0-9a-f]{8}\.js|assets\/[a-z0-9_]+(?:\/[a-z0-9_]+)*-[0-9a-f]{8}\.(webp|avif|jpg|png))$/);
     if (gm) {
       const f = gm[1], ext = f.slice(f.lastIndexOf('.') + 1);
-      const ct = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' }[ext];
+      const ct = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', webp: 'image/webp', avif: 'image/avif', jpg: 'image/jpeg', png: 'image/png' }[ext];
       const fr = await fetch(base(env, branch) + f, { cf: { cacheTtl: 31536000, cacheEverything: true } });
       if (!fr.ok) return new Response('not found', { status: 404, headers: { 'cache-control': 'no-store' } });
       return new Response(fr.body, { headers: { 'content-type': ct, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*' } });

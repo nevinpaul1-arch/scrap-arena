@@ -238,11 +238,9 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const DEV_BUILD = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /^\/dev(\/|$)/.test(location.pathname);
 
 /* ---------- what's new: shown once per update to returning players (bump NEWS.v with each release) ---------- */
-const NEWS = { v: '2026-11-30b', items: [
-  ['🎨', 'New map art', 'Town, Junkyard, Sunset Docks and The Depot are repainted, with new barrels, oil, puddles, crusher, pickups, obstacles and mod effects to match.'],
-  ['👀', 'Sharper seekers', 'Hide & Run seekers now chase you when they see you in the open, show ? when they notice you and ! once they have you, and you can see them coming.'],
-  ['📳', 'Vibration', 'Hits, wrecks and the Hide & Run heartbeat now buzz on phones that support it. Turn it off in the pause menu.'],
-  ['🔧', 'Fixes', 'Scrap spins slower, crate hitboxes match the crates, and you can see over low scrap piles in the Foundry.'],
+const NEWS = { v: '2026-12-05', items: [
+  ['🏭', 'Foundry District repainted', 'Hide & Run and Delivery Run get the new look: every building redone in the same style as the other maps, sharper shops, a proper pharmacy and hardware store, and cleaner scrap piles.'],
+  ['⚡', 'Faster loading', 'The game now downloads in pieces and keeps them, so updates are much smaller and it starts quicker after the first visit.'],
 ] };
 function showNews() {
   if (state !== 'menu' || document.getElementById('newsCard') || new URLSearchParams(location.search).get('room')) return;

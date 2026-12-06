@@ -37,7 +37,10 @@ for cv in F['covers']:
     x0, y0, x1, y1 = cv['r']
     a, b, c, d = int(px(x0)), int(py(y0)), int(math.ceil(px(x1))), int(math.ceil(py(y1)))
     bg[b:d, a:c] = (lit[b:d, a:c].astype(np.float32) * .82 + ground[b:d, a:c].astype(np.float32) * .18).astype(np.uint8)
+FD_OUT = os.environ.get('FD_OUT')   # when set: also save lossless masters there, named like the game data refers to them
+NAME = [None]
 def webp_url(im, q):
+    if FD_OUT and NAME[0]: os.makedirs(FD_OUT, exist_ok=True); im.save(os.path.join(FD_OUT, NAME[0] + '.png'))
     buf = io.BytesIO(); im.save(buf, 'WEBP', quality=q, method=6); return 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode(), len(buf.getvalue())
 out = {'bg': [], 'ov': {}, 'mini': None}
 tot = 0
@@ -45,7 +48,7 @@ NX, NY = (3, 3) if S > 1 else (2, 2)
 for j in range(NY):
     for i in range(NX):
         a, b = i * Ww // NX, j * Hh // NY; c, d = (i + 1) * Ww // NX, (j + 1) * Hh // NY
-        url, n = webp_url(Image.fromarray(bg[b:d, a:c]), Q_BG); tot += n
+        NAME[0] = 'bg_%d' % len(out['bg']); url, n = webp_url(Image.fromarray(bg[b:d, a:c]), Q_BG); tot += n
         out['bg'].append([url, a, b, c - a, d - b])
 # 2) overlay sprites
 base = {}
@@ -70,11 +73,11 @@ for k, col in OVC.items():
     a, b, c, d = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
     rgba = np.zeros((d - b, c - a, 4), np.uint8)
     rgba[..., :3] = full[b:d, a:c]; rgba[..., 3] = np.array(Image.fromarray((m2[b:d, a:c] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.8)))
-    url, n = webp_url(Image.fromarray(rgba, 'RGBA'), Q_OV); tot += n
+    NAME[0] = 'ov_' + k; url, n = webp_url(Image.fromarray(rgba, 'RGBA'), Q_OV); tot += n
     out['ov'][k] = [url, int(a), int(b), int(c - a), int(d - b), base.get(k, 0)]
 # 3) minimap: the full render, small
 mini = Image.fromarray(full).resize((420, int(420 * Hh / Ww)), Image.LANCZOS)
-url, n = webp_url(mini, 80); tot += n; out['mini'] = url
+NAME[0] = 'mini'; url, n = webp_url(mini, 80); tot += n; out['mini'] = url
 out['img'] = [Ww, Hh]; out['s'] = S
 json.dump(out, open('/home/claude/r3d/fd_assets.json', 'w'), separators=(',', ':'))
 print('sprites', len(out['ov']), 'total KB', tot // 1024)

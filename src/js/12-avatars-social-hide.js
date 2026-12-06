@@ -420,9 +420,16 @@ function hrPerceive(c, h) {
 }
 // ---- art ----
 const FDI = { ready: false, bg: [], ov: {}, mini: null };
+// Foundry pictures come as AVIF (about half the download) with a WebP twin for phones that can't show AVIF
+const AVIF_OK = new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth > 0); i.onerror = () => r(false); i.src = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAJQAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAAgAAAAIAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAALW1kYXQSAAoIGAA2iAhoNCAyFxlHh4Yhh5555oAAAJBAyRjbu51tkhGY'; });
+function fdImg(src) {
+  if (typeof src === 'string') return loadImg(src);
+  return AVIF_OK.then(ok => ok && src.a ? loadImg(src.a).then(im => im.naturalWidth ? im : loadImg(src.w)) : loadImg(src.w));
+}
 function fdLoadArt() {
   if (FDI.ready || FDI.loading || !FDA) return FDI.loading || Promise.resolve();
   const bs = FDM.bpu * (FDA.s || 1), k = 1 / bs, kt = 1 / (bs * TK), X = px => FDM.bx0 + px * k, Y = py => FDM.by0 + py * kt;   // FDA.s: art drawn denser than the map grid
+  const loadImg = fdImg;
   FDI.loading = Promise.all([
     ...FDA.bg.map(([src, x, y, w, h]) => loadImg(src).then(im => FDI.bg.push({ im, x: X(x), y: Y(y), w: w * k, h: h * kt }))),
     ...Object.entries(FDA.ov).map(([id, [src, x, y, w, h, base]]) => loadImg(src).then(im => { FDI.ov[id] = { im, x: X(x), y: Y(y), w: w * k, h: h * kt, base }; })),

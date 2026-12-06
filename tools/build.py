@@ -6,7 +6,7 @@ Output (what the Worker serves):
   game-<hash>.css            all styles
   game-<hash>.js             all game code (src/js/*.js joined in name order) + map/sprite data
   vendor/three-<hash>.js     three.js, loaded only for driver avatars / podium
-  assets/<path>-<hash>.<ext> every picture; the name changes when the picture changes
+  assets/<path>-<hash>.<ext> every picture (Foundry also as .avif); the name changes when the picture changes
 
 Files are named by their content, so browsers and Cloudflare can keep them forever and an update only
 downloads what changed. Files from the previous build are kept (players with the old page still open
@@ -56,7 +56,10 @@ def main():
     j = lambda f: json.load(open(os.path.join(SRC, 'data', f)))
     assets = urls(j('assets.json')); assets['objm'] = j('objs.json')   # obstacle sizes and hit circles
     fda = j('fd_assets.json')
-    fda = dict(fda, bg=[[asset(t[0])] + t[1:] for t in fda['bg']], ov={k: [asset(v[0])] + v[1:] for k, v in fda['ov'].items()}, mini=asset(fda['mini']))
+    def twin(rel):  # a WebP with an AVIF next to it in src/assets -> {w, a}; the game picks what the phone can show
+        alt = rel[:-5] + '.avif'
+        return {'w': asset(rel), 'a': asset(alt)} if rel.endswith('.webp') and os.path.exists(os.path.join(SRC, 'assets', alt)) else asset(rel)
+    fda = dict(fda, bg=[[twin(t[0])] + t[1:] for t in fda['bg']], ov={k: [twin(v[0])] + v[1:] for k, v in fda['ov'].items()}, mini=twin(fda['mini']))
 
     three = open(os.path.join(SRC, 'vendor', 'three.module.min.js'), 'rb').read()
     three_url = hashed('vendor', 'three.js', three); made.append(three_url)
