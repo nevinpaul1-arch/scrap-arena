@@ -80,14 +80,15 @@ def main():
 
     # keep this build's files and the previous build's; remove older generated files
     prev = json.load(open(MANIFEST)) if os.path.exists(MANIFEST) else {'files': [], 'prev': []}
-    keep = set(made) | set(prev.get('files', []))
+    same = sorted(made) == sorted(prev.get('files', []))
+    keep = set(made) | set(prev.get('files', [])) | (set(prev.get('prev', [])) if same else set())   # a rebuild with nothing new keeps the older set too
     removed = 0
     gen = [os.path.relpath(os.path.join(dp, f), REPO) for base in ('assets', 'vendor') if os.path.isdir(os.path.join(REPO, base))
            for dp, _, fs in os.walk(os.path.join(REPO, base)) for f in fs]
     gen += [f for f in os.listdir(REPO) if re.match(r'^game-[0-9a-f]{8}\.(js|css)$', f)]
     for f in gen:
         if f not in keep: os.remove(os.path.join(REPO, f)); removed += 1
-    if sorted(made) != sorted(prev.get('files', [])):
+    if not same:
         os.makedirs(os.path.dirname(MANIFEST), exist_ok=True)
         json.dump({'files': sorted(made), 'prev': sorted(prev.get('files', []))}, open(MANIFEST, 'w'), indent=0)
     size = lambda f: os.path.getsize(os.path.join(REPO, f))
