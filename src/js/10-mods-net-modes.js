@@ -1104,9 +1104,11 @@ $('goBomb').addEventListener('click', () => startBombSP());
 // one tap to replay whatever just finished, same car and settings
 function showAgain(kind, sub) {
   const b = $('goAgain'); b.dataset.kind = kind || ''; b.title = sub || ''; b.textContent = kind === 'delivery' && DR.sel > 1 ? '↻ Retry level ' + DR.sel : '↻ Restart'; b.classList.toggle('hidden', !kind); $('card').classList.toggle('again', !!kind);
-  const ck = kind === 'waves' ? getCheckpoint() : null, c = $('againCont'); c.classList.toggle('hidden', !ck); if (ck) c.textContent = '▶ Continue · wave ' + (ck.wave + 1);
+  const ck = kind === 'waves' ? getCheckpoint() : null, c = $('againCont'), nx = kind === 'delivery' && DR.res && DR.res.done ? DR.res.level + 1 : 0;
+  c.dataset.dr = nx || ''; c.classList.toggle('hidden', !ck && !nx); if (ck) c.textContent = '▶ Continue · wave ' + (ck.wave + 1); else if (nx) c.textContent = '▶ Level ' + nx;
+  if (kind === 'delivery' && DR.res) b.textContent = '↻ Retry level ' + DR.res.level;
 }
-$('againCont').addEventListener('click', () => { showAgain(''); continueRun(); if (state === 'select') confirmSel(); });
+$('againCont').addEventListener('click', () => { const nx = +$('againCont').dataset.dr; showAgain(''); if (nx) { startDelivery(nx); return; } continueRun(); if (state === 'select') confirmSel(); });
 $('goAgain').addEventListener('click', () => { const k = $('goAgain').dataset.kind; showAgain(''); if (k === 'bomb') startBombSP(); else if (k === 'hide') startHideSP(); else if (k === 'delivery') startDelivery(); else { begin(k === 'daily' ? 'daily' : 'waves'); if (state === 'select') confirmSel(); } });
 $('goHome').addEventListener('click', () => goMenu());
 if (matchMedia('(pointer:coarse)').matches) { $('touch').classList.add('on'); document.body.classList.add('touch'); $('mute').style.display = 'none'; }

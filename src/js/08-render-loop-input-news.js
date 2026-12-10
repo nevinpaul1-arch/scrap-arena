@@ -165,7 +165,7 @@ function render() {
     ctx.strokeText(t.text, sx, sy); ctx.fillStyle = t.color; ctx.fillText(t.text, sx, sy);
   }
   ctx.globalAlpha = 1;
-  if (state === 'play') { drawArrows(); bombArrows(); drawBossBar(); }
+  if (state === 'play') { drawArrows(); bombArrows(); drawBossBar(); drDrawArrows(); }
   if (state === 'play' || state === 'over') drawEmotes();
   if (mpOn() || teamOn() || hideOn()) for (const c of cars) if (c.isPlayer && !c.dead && c.pname && !hiddenFrom(c) && !(c.scrT > 0 && player && c !== player && foeOf(player, c))) { const [sx, sy] = w2s(c.x, c.y - (FDM && arena === FDM ? FD_LIFT * fdH(c) : 0)); ctx.font = '800 12px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; const ny = sy + (16 + 14 * ppu); const nm = (c.crank >= 4 ? '★ ' : '') + c.pname; ctx.strokeText(nm, sx, ny); ctx.fillStyle = teamOn() && c.team != null ? (c === player ? '#ffd166' : TEAM_COL[c.team]) : c === player ? '#ffd166' : '#8fe3ff'; ctx.fillText(nm, sx, ny); }
   bombMarkers();
@@ -238,7 +238,8 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const DEV_BUILD = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /^\/dev(\/|$)/.test(location.pathname);
 
 /* ---------- what's new: shown once per update to returning players (bump NEWS.v with each release) ---------- */
-const NEWS = { v: '2026-12-05', items: [
+const NEWS = { v: '2026-12-10', items: [
+  ['📦', 'Delivery is now a time trial', 'Coloured arrows point to every stop. Beat the Dart\'s ideal time for up to 3 stars. Later levels add road works, pedestrians, cops and traffic jams.'],
   ['🏭', 'Foundry District repainted', 'Hide & Run and Delivery Run get the new look: every building redone in the same style as the other maps, sharper shops, a proper pharmacy and hardware store, and cleaner scrap piles.'],
   ['⚡', 'Faster loading', 'The game now downloads in pieces and keeps them, so updates are much smaller and it starts quicker after the first visit.'],
 ] };

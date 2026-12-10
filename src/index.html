@@ -58,7 +58,7 @@
 </div>
 <button id="pauseBtn" aria-label="Pause">❚❚</button><button id="chatBtn" aria-label="Chat" data-openchat="r">💬<em id="chatBtnN" class="zero">0</em></button><div id="chatFeed"></div>
 <div id="hrDanger"></div><div id="hrHud" class="hidden"><div class="hrTop"><span id="hrRole"></span><span id="hrSeen"></span><b id="hrClock"></b><i id="hrNos" title="Nitro"><b></b></i><small id="hrSub"></small></div><div id="hrClue"></div><canvas id="hrMini" width="300" height="220"></canvas></div>
-<div id="drHud" class="hidden"><div class="drTop"><span id="drWave"></span><b id="drTime"></b><span id="drCash"></span><span id="drParts"></span><i id="drNos"><b></b></i></div><div id="drPk"></div><div id="drPrev" class="hidden"><b></b></div><div id="drArrow" class="hidden">➤</div></div>
+<div id="drHud" class="hidden"><div class="drTop"><span id="drWave"></span><b id="drTime"></b><span id="drPace"></span><span id="drCash"></span><span id="drParts"></span><i id="drNos"><b></b></i></div><div id="drPk"></div><div id="drPrev" class="hidden"><b></b></div><div id="drArrow" class="hidden">➤</div></div>
 <div id="hrCover" class="hidden"><div><small>SEEKERS RELEASE IN</small><b id="hrCoverN">8</b><span>The hider is getting away. Get ready.</span></div></div>
 <div id="pauseMenu" class="hidden"><div class="pm"><h2>PAUSED</h2><button id="pmResume">RESUME</button><button id="pmMenu">MAIN MENU</button><button id="pmHap" class="pmHap"></button><small id="pmNote"></small></div></div>
 <div id="devPanel" class="hidden"><div class="dp">
@@ -87,7 +87,7 @@
           <button class="tile t-daily" id="tDaily"><span class="ico" id="tDailyIco">📅</span><span class="tt"><b>DAILY</b><small id="tDailySub">Same challenge for everyone</small></span><em class="tag" id="tStreak"></em></button>
           <button class="tile t-bomb" id="tBomb"><span class="ico">💣</span><span class="tt"><b>BOMB RUN</b><small>3v3 · one life each</small></span></button>
           <button class="tile t-hide" id="tHide"><span class="ico">👀</span><span class="tt"><b>HIDE &amp; RUN</b><small>Hide or hunt</small></span></button>
-          <button class="tile t-drive" id="tDeliver"><span class="ico">📦</span><span class="tt"><b>DELIVERY</b><small>From memory</small></span><em class="tag new">NEW</em></button>
+          <button class="tile t-drive" id="tDeliver"><span class="ico">📦</span><span class="tt"><b>DELIVERY</b><small>Beat the clock</small></span><em class="tag new">NEW</em></button>
           <button class="tile t-online" id="tOnline"><span class="ico">🌐</span><span class="tt"><b>ONLINE</b><small>With friends</small></span><em class="tag live">LIVE</em></button>
         </nav>
         <section class="stage" id="hubStage">
@@ -165,13 +165,13 @@
 </div></div>
 <div id="drSheet" class="bigSheet hidden"><div class="bs">
   <div class="modeHead"><button class="backBtn" data-close="drSheet">&larr; MENU</button>
-  <h2>📦 DELIVERY RUN <small style="font:700 13px system-ui;color:#8d97a8;letter-spacing:.08em">FOUNDRY DISTRICT · LEARN THE CITY</small></h2></div>
+  <h2>📦 DELIVERY RUN <small style="font:700 13px system-ui;color:#8d97a8;letter-spacing:.08em">FOUNDRY DISTRICT · TIME TRIAL</small></h2></div>
   <div class="bsGrid">
-    <div><h4 class="bsH4">YOUR CAR <small style="color:#8d97a8;font-weight:700;letter-spacing:0">(same tune for everyone)</small></h4><div id="dsCars"></div>
-      <div class="dsLvHead"><h4 class="bsH4">LEVEL</h4><div id="dsStats" class="dsStats"></div></div><div id="dsLv" class="dsLv"></div></div>
+    <div><h4 class="bsH4">YOUR CAR <small style="color:#8d97a8;font-weight:700;letter-spacing:0">(the Dart sets the star times)</small></h4><div id="dsCars"></div>
+      <div class="dsLvHead"><h4 class="bsH4">LEVEL</h4><div id="dsStats" class="dsStats"></div></div><div id="dsLv" class="dsLv"></div><div id="dsLvInfo" class="dsLvInfo"></div></div>
     <div><button id="dsGo">START LEVEL 1</button>
       <h4 class="bsH4">HOW IT WORKS</h4>
-      <ol class="bsRules"><li>Load up at the <b>depot</b>. The addresses show <b>once</b>; bigger batches get longer to look.</li><li>Stop in the right curb or bay for a moment to drop each package, in any order. <b>5 GP</b> each the first time you play a level, <b>1 GP</b> on replays.</li><li>Beat the clock, then head back to the depot for the next level. Lose and you can start again <b>from the level you reached</b>.</li><li>Traffic honks if you hit it. Some cars hit back. Damage carries over; missing parts cost <b>2 GP</b> each at the end.</li></ol>
+      <ol class="bsRules"><li>See your stops at the <b>depot</b>, then go. Coloured arrows round your car point to each one.</li><li>Stop in each glowing bay for a moment, in any order. The clock stops at the last drop.</li><li><b>★★★</b> within 5 s of the Dart's ideal time, <b>★★</b> within 10 s, <b>★</b> for any finish. Each new star pays <b>5 GP</b>.</li><li>Later levels bring road works, pedestrians (+3 s if you clip one), cops (caught = held 2.5 s) and traffic jams. Missing parts cost <b>2 GP</b> each.</li></ol>
     </div>
   </div>
 </div></div>

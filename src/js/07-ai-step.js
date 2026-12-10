@@ -166,6 +166,7 @@ function step(dt) {
     } else joy.rev = false;
     { const tgt = joy.active && joy.mag > .15 ? Math.atan2(joy.dy / TK, joy.dx) : null; jTurnInput(player, tgt, joy.active && joy.rev, joy.mag, !!keys.ArrowLeft, !!keys.ArrowRight); }
     { const sp0 = Math.hypot(player.vx, player.vy); player.dBrake = drOn() && ((player.handbrake && sp0 < 150) || (DR.inZone && !player.throttle && sp0 < 110)); if (player.dBrake) { player.throttle = 0; player.handbrake = false; player.steer *= .4; } } // Delivery: brake at low speed stops the car dead
+    if (drOn() && typeof drCtl === 'function') drCtl(player, dt);
     player.boost = want && player.nitro > 0 && !b;
     if (player.boost) { player.nitro = Math.max(0, player.nitro - .85 * dt / (player.nitroEff || 1)); if (!wasBoost) whoosh(); }
     wasBoost = player.boost;

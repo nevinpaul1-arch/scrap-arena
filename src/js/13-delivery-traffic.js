@@ -1,32 +1,36 @@
 /* ---------- traffic: follows the roads; most just honk, a few bite back ---------- */
-const DR_ROAD = { adj: null };
-function drRoadGraph() {
-  if (DR_ROAD.adj) return;
-  const onRoad = n => n[2] === 'g' && FDM.roads.some(r => inRect(n[0], n[1], [r[0] + 18, r[1] + 18, r[2] - 18, r[3] - 18]));
-  DR_ROAD.ok = FDM.nodes.map(onRoad); DR_ROAD.adj = FDM.nodes.map(() => []);
-  for (const [a, b] of FDM.edges) if (DR_ROAD.ok[a] && DR_ROAD.ok[b]) { const d = Math.hypot(FDM.nodes[a][0] - FDM.nodes[b][0], FDM.nodes[a][1] - FDM.nodes[b][1]); DR_ROAD.adj[a].push([b, d]); DR_ROAD.adj[b].push([a, d]); }
-  DR_ROAD.list = FDM.nodes.map((n, i) => i).filter(i => DR_ROAD.ok[i] && DR_ROAD.adj[i].length);
+const DR_ROAD = { adj: null, sig: null };
+function drRoadGraph() { // road-only graph for traffic, rebuilt when the level's closures change
+  if (!DR_ROAD.ok) { const onRoad = n => n[2] === 'g' && FDM.roads.some(r => inRect(n[0], n[1], [r[0] + 18, r[1] + 18, r[2] - 18, r[3] - 18])); DR_ROAD.ok = FDM.nodes.map(onRoad); }
+  const obst = DRG.obst || [], sig = JSON.stringify(obst); if (DR_ROAD.adj && DR_ROAD.sig === sig) return; DR_ROAD.sig = sig;
+  const N = FDM.nodes, cut = (a, b) => obst.some(o => segBox(N[a][0], N[a][1], N[b][0], N[b][1], [o[0] - 30, o[1] - 30, o[2] + 30, o[3] + 30]));
+  DR_ROAD.adj = FDM.nodes.map(() => []);
+  for (const [a, b] of FDM.edges) if (DR_ROAD.ok[a] && DR_ROAD.ok[b] && !cut(a, b)) { const d = Math.hypot(N[a][0] - N[b][0], N[a][1] - N[b][1]); DR_ROAD.adj[a].push([b, d]); DR_ROAD.adj[b].push([a, d]); }
+  DR_ROAD.list = FDM.nodes.map((n, i) => i).filter(i => DR_ROAD.ok[i] && DR_ROAD.adj[i].length && !obst.some(o => drBoxHits(o, [N[i][0], N[i][1], N[i][0], N[i][1]], 120)));
 }
 function drRoadPath(a, b) { const keep = FDNAV.adj; FDNAV.adj = DR_ROAD.adj; try { return fdPath(a, b); } finally { FDNAV.adj = keep; } }
 const DR_TRAFFIC = ['cruiser', 'hauler', 'dart', 'bruiser', 'drifter', 'hauler', 'cruiser'];
+const DR_CIVIC = [['taxi', ['#f4c20d', '#b88e00', '#ffe066']], ['van', ['#e9ecef', '#aab1ba', '#ffffff']], ['delivery', ['#a0522d', '#6e3a1f', '#c97a4e']], ['van', ['#4a6fa5', '#2f4a73', '#7c9ccc']]];
 function drSpawnTraffic(L) { // tops traffic up to the level's count (never removes cars mid-run)
   drRoadGraph();
   const lv = drLevel(L || 1), have = cars.filter(c => c.traffic), n = lv.traffic, used = cars.filter(c => !c.dead).map(c => [c.x, c.y]);
   let nRet = have.filter(c => c.retal).length; const wantRet = Math.round(n * lv.retal);
   for (let i = have.length; i < n; i++) {
     let node = -1;
-    for (let k = 0; k < 40; k++) { const c = DR_ROAD.list[(Math.random() * DR_ROAD.list.length) | 0], p = FDM.nodes[c]; if (Math.hypot(p[0] - DR_DEPOT.spawn[0], p[1] - DR_DEPOT.spawn[1]) < 450 || used.some(u => Math.hypot(u[0] - p[0], u[1] - p[1]) < 220)) continue; node = c; break; }
+    for (let k = 0; k < 40; k++) { const c = DR_ROAD.list[(Math.random() * DR_ROAD.list.length) | 0], p = FDM.nodes[c]; if (Math.hypot(p[0] - DR_DEPOT.spawn[0], p[1] - DR_DEPOT.spawn[1]) < 450 || (typeof drNearJam === 'function' && drNearJam(p[0], p[1])) || used.some(u => Math.hypot(u[0] - p[0], u[1] - p[1]) < 220)) continue; node = c; break; }
     if (node < 0) continue; const p = FDM.nodes[node]; used.push(p);
-    const retal = nRet < wantRet, police = retal && nRet % 2 === 0; if (retal) nRet++;
-    const type = police ? 'dart' : retal ? (i % 3 ? 'fortress' : 'rocket') : DR_TRAFFIC[i % DR_TRAFFIC.length];
+    const retal = nRet < wantRet, police = false; if (retal) nRet++;
+    const type = retal ? (i % 3 ? 'fortress' : 'rocket') : DR_TRAFFIC[i % DR_TRAFFIC.length];
     const c = makeCar(p[0], p[1], Math.random() * 6.28, PLAYER_COL, true, 1); applyCar(c, CAR_BY_ID[type] || CAR_BY_ID.cruiser);
+    if (!retal && Math.random() < .45) { const v = DR_CIVIC[(Math.random() * DR_CIVIC.length) | 0]; c.styleId = v[0]; c.col = v[1]; c._key = ''; }   // taxis, vans and delivery trucks
     Object.assign(c, { bot: true, traffic: true, retal, police, pid: 'tr' + i, pname: '', accel: 380, maxSpeed: 230, turnRate: 2.5, cruise: 150 + Math.random() * 50, lay: 'g', tb: { path: null, pi: 0, goal: -1, stuck: 0, rev: 0, rs: 1, wait: 0 }, mad: 0, honkT: 0 });
     cars.push(c);
   }
 }
 function drTrafficAI(c, dt) {
   c.handbrake = false; c.boost = false;
-  if (DR.phase === 'preview' || DR.phase === 'load' || state !== 'play') { c.throttle = 0; c.steer = 0; return; }
+  if (DR.phase === 'preview' || DR.phase === 'load' || state !== 'play' || c.jam) { c.throttle = 0; c.steer = 0; c.handbrake = !!c.jam; return; }
+  if (c.cop && drCopAI(c, dt)) return;
   const b = c.tb; c.honkT = Math.max(0, c.honkT - dt);
   if (c.mad > 0 && player && !player.dead) { // provoked: go after the player for a while
     c.mad -= dt; const lead = .35, tx = player.x + player.vx * lead, ty = player.y + player.vy * lead;
@@ -48,6 +52,7 @@ function drTrafficAI(c, dt) {
   // brake for anything close ahead
   const fx = Math.cos(c.a), fy = Math.sin(c.a); let blocked = false;
   for (const o of cars) { if (o === c || o.dead || Math.abs(fdH(o) - fdH(c)) > .3) continue; const rx = o.x - c.x, ry = o.y - c.y, ah = rx * fx + ry * fy, lat = Math.abs(-rx * fy + ry * fx); if (ah > 0 && ah < 105 && lat < 34) { blocked = true; break; } }
+  if (!blocked && typeof drPedAhead === 'function' && drPedAhead(c, 120, 30)) blocked = true;
   b.cruise = c.cruise; hrBotSteer(c, b, tx, ty, dt);
   if (blocked) { c.throttle = Math.hypot(c.vx, c.vy) > 40 ? -.6 : 0; b.stuck = 0; b.wait += dt; if (b.wait > 4) { b.wait = 0; b.rev = .6; b.rs = Math.random() < .5 ? 1 : -1; } } else b.wait = 0;
 }
@@ -55,21 +60,24 @@ function drBump(a, b, closing, atkA, atkB) { // traffic got hit: honk, glare, an
   const t = a.traffic ? a : b, o = t === a ? b : a, atk = t === a ? atkB : atkA;
   if (o !== player) return;
   if (t.honkT <= 0) { t.honkT = 1.2; beep(330, .12); setTimeout(() => beep(300, .12), 140); emote(t, 'rage'); }
+  if (t.cop) { if (t.cool <= 0 && !(t.chase > 0) && DR.phase === 'drive') { t.chase = 7; addText(t.x, t.y - 40, '🚨 PULL OVER!', '#9ad1ff', true); hap('alert'); } return; }
   if (t.retal && atk > 95 && !(t.mad > 0)) { t.mad = 11; addText(t.x, t.y - 40, t.police ? '🚨 PULL OVER!' : 'YOU WANT SOME?', t.police ? '#9ad1ff' : '#ff9f9f'); }
 }
 
 /* ---------- drawing: curb zones + rooftop signs (always on, all addresses), kits, preview pins, HUD ---------- */
 function drDrawWorld() {
   if (!drOn() || !FDI.ready) return;
-  const pv = DR.phase === 'preview', active = new Set(DR.pk.filter(p => !p.done).map(p => p.a));
+  const live = new Map(DR.pk.filter(p => !p.done).map(p => [p.a, p])), t = performance.now() / 1000;
   ctx.save();
-  for (const a of DR_ADDR) { // painted curb bay: same for every address, so it never gives the answer away
-    const [x0, y0, x1, y1] = a.zone, lift = a.lay === 'u' ? FD_LIFT : 0;
-    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 3; ctx.setLineDash([12, 8]); ctx.strokeRect(x0, y0 - lift, x1 - x0, y1 - y0); ctx.setLineDash([]);
-    if (DR.stopAt === a && DR.stopT > 0 && !DR.latched) { ctx.fillStyle = 'rgba(255,209,102,.18)'; ctx.fillRect(x0, y0 - lift, x1 - x0, y1 - y0); }
+  if (typeof drHazDrawGround === 'function') drHazDrawGround();
+  for (const a of DR_ADDR) { // painted curb bay; the ones with a package for them glow in the package's colour
+    const [x0, y0, x1, y1] = a.zone, lift = a.lay === 'u' ? FD_LIFT : 0, p = live.get(a);
+    if (p && DR.phase !== 'load') { ctx.globalAlpha = .16 + .08 * Math.sin(t * 4); ctx.fillStyle = p.col; ctx.fillRect(x0, y0 - lift, x1 - x0, y1 - y0); ctx.globalAlpha = 1; }
+    ctx.strokeStyle = p && DR.phase !== 'load' ? p.col : 'rgba(255,255,255,.35)'; ctx.lineWidth = p ? 4 : 3; ctx.setLineDash([12, 8]); ctx.strokeRect(x0, y0 - lift, x1 - x0, y1 - y0); ctx.setLineDash([]);
+    if (DR.stopAt === a && DR.stopT > 0 && !DR.latched) { ctx.fillStyle = 'rgba(255,209,102,.22)'; ctx.fillRect(x0, y0 - lift, x1 - x0, y1 - y0); }
   }
   // depot
-  { const [x0, y0, x1, y1] = DR_DEPOT.zone; ctx.strokeStyle = DR.phase === 'return' ? 'rgba(122,229,130,.9)' : 'rgba(122,229,130,.45)'; ctx.lineWidth = 5; ctx.setLineDash([18, 10]); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); ctx.setLineDash([]); }
+  { const [x0, y0, x1, y1] = DR_DEPOT.zone; ctx.strokeStyle = 'rgba(122,229,130,.45)'; ctx.lineWidth = 5; ctx.setLineDash([18, 10]); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); ctx.setLineDash([]); }
   for (const k of DR.kitsOn) { const s = 1 + Math.sin(k.t * 5) * .08; ctx.save(); ctx.translate(k.x, k.y); ctx.scale(s, s / TK); ctx.fillStyle = 'rgba(20,24,30,.85)'; ctx.beginPath(); ctx.arc(0, 0, 17, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#7ae582'; ctx.lineWidth = 3; ctx.stroke(); ctx.font = '18px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🔧', 0, 1); ctx.restore(); }
   ctx.restore();
 }
@@ -79,7 +87,11 @@ function drDrawSigns() { // over the buildings
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const a of DR_ADDR) { const [x, y] = a.sign; ctx.save(); ctx.translate(x, y - (a.lay === 'u' ? FD_LIFT : 0)); ctx.scale(big * .9, big * .9 / TK); ctx.fillStyle = 'rgba(16,18,24,.82)'; drRR(-22, -14, 44, 28, 8); ctx.fill(); ctx.font = '18px system-ui'; ctx.fillText(a.icon, 0, 1); ctx.restore(); }
   { const [x, y] = zc(DR_DEPOT.zone); ctx.save(); ctx.translate(x, y); ctx.scale(big, big / TK); ctx.fillStyle = 'rgba(16,40,24,.85)'; drRR(-48, -16, 96, 32, 9); ctx.fill(); ctx.fillStyle = '#7ae582'; ctx.font = '900 16px system-ui'; ctx.fillText('📦 DEPOT', 0, 1); ctx.restore(); }
-  if (DR.phase === 'preview') for (const p of DR.pk) { // the one-time reveal: symbol + landmark on each address
+  if (DR.phase === 'drive' || DR.phase === 'done') for (const p of DR.pk) { if (p.done) continue; // a bobbing pin over every stop still to do
+    const [x, y] = zc(p.a.zone), bob = Math.sin(performance.now() / 260 + DR.pk.indexOf(p)) * 5; ctx.save(); ctx.translate(x, y - (p.a.lay === 'u' ? FD_LIFT : 0) - 54 + bob); ctx.scale(1, 1 / TK);
+    ctx.fillStyle = 'rgba(12,14,18,.9)'; ctx.beginPath(); ctx.moveTo(0, 30); ctx.lineTo(-11, 14); ctx.lineTo(11, 14); ctx.closePath(); ctx.fill(); drRR(-22, -18, 44, 34, 10); ctx.fill();
+    ctx.strokeStyle = p.col; ctx.lineWidth = 3; drRR(-22, -18, 44, 34, 10); ctx.stroke(); ctx.fillStyle = p.col; ctx.font = '900 20px system-ui'; ctx.fillText(p.sym + (DR.pk.indexOf(p) + 1), 0, 0); ctx.restore(); }
+  if (DR.phase === 'preview') for (const p of DR.pk) { // the reveal: symbol + landmark on each address
     const [x, y] = zc(p.a.zone); ctx.save(); ctx.translate(x, y - (p.a.lay === 'u' ? FD_LIFT : 0)); ctx.scale(big, big / TK);
     ctx.strokeStyle = p.col; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 30, 0, 6.283); ctx.stroke();
     ctx.fillStyle = 'rgba(12,14,18,.92)'; drRR(-26, -86, 52, 44, 10); ctx.fill(); ctx.strokeStyle = p.col; ctx.lineWidth = 3; drRR(-26, -86, 52, 44, 10); ctx.stroke();
@@ -93,26 +105,49 @@ function drRR(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(
 function drDrawTraffic() { // police lights + a stop ring around the player
   if (!drOn()) return;
   const t = performance.now() / 1000;
-  for (const c of cars) if (c.police && !c.dead) { const on = (t * 4 | 0) % 2; ctx.fillStyle = on ? 'rgba(80,140,255,.95)' : 'rgba(255,70,70,.95)'; ctx.beginPath(); ctx.arc(c.x, c.y, c.mad > 0 ? 7 : 4.5, 0, 6.283); ctx.fill(); }
+  if (typeof drHazDrawTop === 'function') drHazDrawTop(t);
   if (player && DR.stopT > 0 && !DR.latched) { const k = Math.min(1, DR.stopT / DRC.stop); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(player.x, player.y - FD_LIFT * fdH(player), 40, -Math.PI / 2, -Math.PI / 2 + k * 6.283); ctx.stroke(); }
 }
 let drMiniT = 0;
 function drHud(dt) {
   if (!drOn() || state !== 'play') { if (!$('drHud').classList.contains('hidden')) $('drHud').classList.add('hidden'); return; }
   $('drHud').classList.remove('hidden');
-  const ph = DR.phase, me = player;
+  const ph = DR.phase, me = player, sp = DR.spec;
   $('drWave').textContent = 'LEVEL ' + Math.max(1, DR.wave);
-  $('drTime').textContent = ph === 'preview' ? 'REMEMBER ' + Math.ceil(DR.t) : ph === 'load' ? 'LOADING' : ph === 'return' ? 'BACK TO DEPOT' : DR.timeLeft.toFixed(1) + ' s';
-  $('drTime').className = ph === 'drive' && DR.timeLeft < 10 ? 'low' : '';
+  const t = ph === 'done' || ph === 'over' ? DR.final || DR.clock : DR.clock, st = sp ? drStarsFor(t, sp.best) : 3;
+  $('drTime').textContent = ph === 'preview' ? 'GET SET ' + Math.ceil(DR.t) : ph === 'load' ? 'LOADING' : drFmt(t);
+  $('drTime').className = ph === 'drive' || ph === 'done' ? 's' + st : '';
+  const pace = $('drPace'); if (pace) { const nx = st === 3 ? sp.best + DRC.star3 : st === 2 ? sp.best + DRC.star2 : 0; const h = sp ? '<b class="s' + st + '">' + '★'.repeat(st) + '<i>' + '★'.repeat(3 - st) + '</i></b>' + (nx && ph !== 'preview' && ph !== 'load' ? '<small>' + Math.max(0, nx - t).toFixed(0) + ' s</small>' : '') : ''; if (pace._h !== h) { pace._h = h; pace.innerHTML = h; } }
   $('drCash').textContent = '🔩 ' + DR.earn;
-  $('drPk').innerHTML = DR.pk.filter(p => !p.done).map((p, i) => '<span style="--c:' + p.col + '">' + p.sym + (DR.pk.indexOf(p) + 1) + '</span>').join('') || (ph === 'return' ? '<i>empty</i>' : '');
+  $('drPk').innerHTML = DR.pk.filter(p => !p.done).map((p, i) => '<span style="--c:' + p.col + '">' + p.sym + (DR.pk.indexOf(p) + 1) + '</span>').join('');
   if (me) { $('drParts').innerHTML = PARTS.map(q => '<i class="' + (me.parts[q] ? 'ok' : '') + '"></i>').join(''); $('drNos').firstChild.style.width = Math.round((me.nitro || 0) * 100) + '%'; }
-  const bar = $('drPrev'); bar.classList.toggle('hidden', ph !== 'preview'); if (ph === 'preview') bar.firstChild.style.width = (DR.t / (DR.prevT || DRC.preview) * 100) + '%';
-  // a depot arrow only on the way back (no pins for addresses)
-  const ar = $('drArrow'); ar.classList.toggle('hidden', ph !== 'return' || !me);
-  if (ph === 'return' && me) { const [dx, dy] = zc(DR_DEPOT.zone), a = Math.atan2((dy - me.y) * TK, dx - me.x); ar.style.transform = 'translate(-50%,-50%) rotate(' + a + 'rad)'; }
+  const bar = $('drPrev'); bar.classList.toggle('hidden', ph !== 'preview'); if (ph === 'preview') bar.firstChild.style.width = (DR.t / (DR.prevT || 4) * 100) + '%';
+  $('drArrow').classList.add('hidden');
+}
+function drDrawArrows() { // screen space: an arrow in each stop's colour, on a ring round your car
+  if (!drOn() || !player || player.dead || (DR.phase !== 'drive' && DR.phase !== 'done')) return;
+  const [px, py] = w2s(player.x, player.y - FD_LIFT * fdH(player)), R = clamp(Math.min(innerWidth, innerHeight) * .17, 58, 92), ps = clamp(R / 70, .85, 1.25);
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const list = [];
+  for (const p of DR.pk) { if (p.done) continue;
+    const [x, y] = zc(p.a.zone), [sx, sy] = w2s(x, y - (p.a.lay === 'u' ? FD_LIFT : 0)), d = Math.hypot(sx - px, sy - py);
+    if (d >= R * 1.35) list.push({ p, d, a: Math.atan2(sy - py, sx - px) });   // close enough and the pin does the job
+  }
+  // fan out arrows that point the same way, so each label stays readable
+  const sep = .34; list.sort((u, v) => u.a - v.a);
+  for (let it = 0; it < 4; it++) for (let i = 0; i + 1 < list.length; i++) { const g = list[i + 1].a - list[i].a; if (g < sep) { list[i].a -= (sep - g) / 2; list[i + 1].a += (sep - g) / 2; } }
+  for (const { p, d, a } of list) {
+    const ax = px + Math.cos(a) * R, ay = py + Math.sin(a) * R, near = clamp(1 - (d - R) / 900, 0, 1);
+    ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.scale(ps * (.9 + near * .25), ps * (.9 + near * .25));
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.moveTo(19, 1.5); ctx.lineTo(-9, -12.5); ctx.lineTo(-3, 1.5); ctx.lineTo(-9, 15.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = p.col; ctx.strokeStyle = 'rgba(10,12,16,.9)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-10, -14); ctx.lineTo(-4, 0); ctx.lineTo(-10, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    const lx = px + Math.cos(a) * (R + 22 * ps), ly = py + Math.sin(a) * (R + 22 * ps);
+    ctx.font = '900 ' + Math.round(13 * ps) + 'px system-ui'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.8)'; const tx = p.sym + (DR.pk.indexOf(p) + 1); ctx.strokeText(tx, lx, ly); ctx.fillStyle = p.col; ctx.fillText(tx, lx, ly);
+  }
+  ctx.restore();
 }
 
-if (typeof DEV_BUILD !== 'undefined' && DEV_BUILD) window.__dr = { DR, DRC, DR_ADDR, DR_DEPOT, startDelivery, drLevel, renderDrSheet, drRouteTime, drBatch, drSettle, get player() { return player; }, get cars() { return cars; }, get state() { return state; } };
+if (typeof DEV_BUILD !== 'undefined' && DEV_BUILD) window.__dr = { get DRH() { return DRH; }, DR, DRC, DR_ADDR, DR_DEPOT, DRG, startDelivery, drLevel, renderDrSheet, drSpec, drBench, drLine, drProfile, drOrder, drTuneFor, drSettle, drStarsFor, get player() { return player; }, get cars() { return cars; }, get state() { return state; } };
 
 if (typeof DEV_BUILD !== 'undefined' && DEV_BUILD) window.__hr = { HR, HRC, HRX, FDM, FDI, get cars() { return cars; }, get player() { return player; }, get state() { return state; }, fdSees, fdH, fdCover, fdLayer, startHideSP, hrEnd, hrStandings, get arena() { return arena.id; }, get W() { return W; }, setPos(c, x, y, a, lay) { Object.assign(c, { x, y, a, vx: 0, vy: 0, lay: lay || 'g', ramp: null }); }, near(x, y, l) { return fdNearest(x, y, l || 'g'); }, hrClue, hrTick, sat, collide, fdCollide, rampT, fdRampAt, fdClear, fdNearest, fdDriveLos, fdPath };

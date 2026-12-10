@@ -868,10 +868,11 @@ function hrNetResults(r) { // everyone: the final standings from the host
 }
 
 function hrNev() {}
-/* ================= Delivery Run: learn the city, deliver from memory (Foundry District) ================= */
-// first-playtest values, all in one place
-const DRC = { preview: 4, stop: .8, pay: 5, payRepeat: 1, partCost: 2, slack: 1.35, speed: 233, stopCost: 2.3, loadT: 1.1, traffic: 10, retal: .3,
-  kitEvery: [18, 30], kitMax: 2, tune: { accel: 500, maxSpeed: 300, turnRate: 2.7, nitro: .5 }, route0: 20, routeStep: 12 };
+/* ================= Delivery Run: a time trial across the Foundry District ================= */
+// all the tuning in one place
+const DRC = { stop: .8, pay: 5, payRepeat: 1, starPay: 5, partCost: 2, loadT: 1.1, retal: .3,
+  kitEvery: [18, 30], kitMax: 2, tune: { accel: 500, maxSpeed: 300, turnRate: 2.7, nitro: .5 }, bench: 'dart', star3: 5, star2: 10, pedFine: 3, bustHold: 2.5,
+  benchK: 1, benchAdd: 0, uTurn: 1.6, stopSlack: .5 };   // calibration of the Dart's ideal time (set from autopilot runs)
 // fixed addresses: building, curb or bay to stop in (zone), road layer of that zone, rooftop sign
 const DR_ADDR = [
   { id: 'bakery', name: 'Red-awning bakery', icon: '🥖', zone: [1222, 2018, 1328, 2078], sign: [1275, 1915] },
@@ -896,59 +897,154 @@ const DR_ADDR = [
   { id: 'gantry', name: 'Yellow gantry crane', icon: '🏗️', zone: [872, 576, 974, 636], sign: [922, 390] },
   { id: 'gate', name: 'Container gate', icon: '🚢', zone: [952, 1082, 1062, 1152], sign: [870, 1030] }
 ];
-const DR_DEPOT = { zone: [1250, 1205, 1500, 1365], spawn: [1375, 1300, -Math.PI / 2] };
+const DR_DEPOT = { zone: [1250, 1205, 1500, 1365], spawn: [1375, 1290, Math.PI / 2] };   // facing the gate
 const DR_SYM = ['▲', '●', '■', '◆', '★', '✚', '⬟', '⬢', '▼', '✦', '♥', '♣'];
 const DR_COL = ['#ff5d5d', '#4da3ff', '#ffd166', '#7ae582', '#c77dff', '#ff9f43', '#5ee7df', '#f78fb3', '#e6e6e6', '#a3be8c', '#ff6b9a', '#9ad1ff'];
 // levels: [stops, max distance from the depot, target route seconds]. A slow ramp: two easy drops to start, one more stop every few levels.
 const DR_LV = [[2, 900, 18], [2, 1100, 22], [3, 1100, 28], [3, 1400, 32], [3, 1700, 36], [4, 1400, 40], [4, 1800, 46], [4, 1e9, 50], [5, 1800, 54], [5, 1e9, 60], [5, 1e9, 64], [6, 1e9, 68], [6, 1e9, 74], [7, 1e9, 80], [7, 1e9, 86]];
+// hazards come in one at a time: road works (3), pedestrians (4), cops (5), jams (7), then more of each
+const DR_NEW = { 3: ['🚧', 'ROAD WORKS', 'Some roads are closed. Find a way round.'], 4: ['🚶', 'PEDESTRIANS', 'People cross at the zebras. Clip one and it costs ' + 3 + ' s.'], 5: ['🚔', 'COPS', 'Get too close and they chase. If they catch you, you are held for ' + 2.5 + ' s.'], 7: ['🚗', 'TRAFFIC JAMS', 'A lane is backed up. Squeeze past or go round.'] };
 function drLevel(L) { // everything that scales with the level
   const r = DR_LV[L - 1] || [Math.min(9, 7 + Math.floor((L - 15) / 3)), 1e9, 86 + 5 * (L - 15)], n = r[0];
   return { n, reach: r[1], route: r[2],
-    preview: Math.round((2.5 + 1.4 * n + ([0, 3, 2.5, 2][L] || 0)) * 2) / 2,  // first three levels get extra look time
-    extraT: [0, 15, 12, 9][L] || 0,                                              // ...and extra seconds on the clock                                // more stops, more time to look: 5.5 s for 2 up to 15 s for 9
-    slack: Math.max(1.2, 1.65 - .03 * (L - 1)),                                   // generous clock early, tighter later
-    traffic: Math.min(12, 5 + Math.ceil(L * .7)), retal: Math.min(.35, .1 + .025 * L) };
+    preview: Math.round((2.5 + 1.4 * n + ([0, 3, 2.5, 2][L] || 0)) * 2) / 2,  // a look at the batch before GO (first levels get longer)
+    traffic: Math.min(12, 5 + Math.ceil(L * .7)), retal: Math.min(.35, .1 + .025 * L),
+    blocks: L < 3 ? 0 : L < 6 ? 1 : L < 10 ? 2 : 3,
+    peds: L < 4 ? 0 : L < 7 ? 5 : L < 11 ? 7 : 9,
+    cops: L < 5 ? 0 : L < 8 ? 1 : L < 12 ? 2 : 3,
+    jams: L < 7 ? 0 : L < 11 ? 1 : 2 };
 }
-const DR = { paid: lsGet('scrapArenaDeliveryPaid', {}), runPaid: {}, phase: 'idle', t: 0, wave: 0, sel: lsGet('scrapArenaDeliveryRetry', 1), top: lsGet('scrapArenaDeliveryTop', 1), pk: [], done: 0, earn: 0, kits: 0, stopT: 0, stopAt: null, latched: null, limit: 0, timeLeft: 0, kitT: 20, kitsOn: [], bank: lsGet('scrapArenaDeliveryBank', 0), best: lsGet('scrapArenaDeliveryBest', { w: 0, p: 0 }), car: lsGet('scrapArenaDeliveryCar', 'cruiser'), log: [] };
+const DR = { paid: lsGet('scrapArenaDeliveryPaid', {}), runPaid: {}, phase: 'idle', t: 0, wave: 0, sel: lsGet('scrapArenaDeliveryRetry', 1), top: lsGet('scrapArenaDeliveryTop', 1), pk: [], done: 0, earn: 0, kits: 0, stopT: 0, stopAt: null, latched: null, clock: 0, fines: 0, kitT: 20, kitsOn: [], best: lsGet('scrapArenaDeliveryBest', { w: 0, p: 0 }), stars: lsGet('scrapArenaDeliveryStars', {}), car: lsGet('scrapArenaDeliveryCar', 'cruiser'), log: [], spec: null };
 const drOn = () => gameMode === 'delivery';
 const zc = z => [(z[0] + z[2]) / 2, (z[1] + z[3]) / 2];
-// ---- route lengths over the nav graph (for fair timers) ----
+const drFmt = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
+const drStarsFor = (t, best) => t <= best + DRC.star3 ? 3 : t <= best + DRC.star2 ? 2 : 1;
+const drStarStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+function drRng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function drShuffle(a, rnd) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// ---- the level's own road graph: the base graph minus anything closed off ----
+const DRG = { adj: null, sig: '', obst: [] };   // obst: closed-road and jam boxes [x0,y0,x1,y1]
+function drGraph(obst) {
+  const sig = JSON.stringify(obst || []); if (DRG.adj && DRG.sig === sig) return;
+  DRG.sig = sig; DRG.obst = obst || []; drDist.clear();
+  const N = FDM.nodes, cut = (a, b) => DRG.obst.some(o => segBox(N[a][0], N[a][1], N[b][0], N[b][1], [o[0] - 16, o[1] - 16, o[2] + 16, o[3] + 16]));
+  DRG.adj = FDNAV.adj.map((l, a) => l.filter(([b]) => !cut(a, b)));
+}
+function drPath(a, b) { const keep = FDNAV.adj; FDNAV.adj = DRG.adj || keep; try { return fdPath(a, b); } finally { FDNAV.adj = keep; } }
 const drDist = new Map();
 function drPathLen(a, b) {
   const k = a < b ? a + '|' + b : b + '|' + a; if (drDist.has(k)) return drDist.get(k);
-  const p = fdPath(a, b); let d = 1e5;
+  const p = drPath(a, b); let d = 1e5;
   if (p) { d = 0; for (let i = 1; i < p.length; i++) d += Math.hypot(FDM.nodes[p[i]][0] - FDM.nodes[p[i - 1]][0], FDM.nodes[p[i]][1] - FDM.nodes[p[i - 1]][1]); }
   drDist.set(k, d); return d;
 }
 const drNode = z => { const [x, y] = zc(z.zone || z); return fdNearest(x, y, z.lay === 'u' ? 'u' : 'g'); };
-function drRouteTime(stops) { // shortest order from the depot through every stop, in seconds at a normal pace
-  const dn = drNode(DR_DEPOT), ns = stops.map(drNode); let best = 1e9;
-  const perm = (left, at, acc) => { if (acc >= best) return; if (!left.length) { best = acc; return; } for (let i = 0; i < left.length; i++) perm(left.filter((_, j) => j !== i), left[i], acc + drPathLen(at, left[i])); };
-  if (ns.length <= 7) perm(ns, dn, 0);
-  else { let at = dn, left = ns.slice(); best = 0; while (left.length) { left.sort((a, b) => drPathLen(at, a) - drPathLen(at, b)); best += drPathLen(at, left[0]); at = left.shift(); } }
-  return best / DRC.speed + stops.length * DRC.stopCost;
+function drOrder(stops) { // shortest visiting order from the depot (exact up to 7 stops)
+  const dn = drNode(DR_DEPOT), ns = stops.map(drNode); let best = 1e9, bo = null;
+  const perm = (left, at, acc, ord) => { if (acc >= best) return; if (!left.length) { best = acc; bo = ord; return; } for (let i = 0; i < left.length; i++) perm(left.filter((_, j) => j !== i), left[i], acc + drPathLen(ns[at] ?? dn, ns[left[i]]), ord.concat(left[i])); };
+  if (ns.length <= 7) perm(ns.map((_, i) => i), null, 0, []);
+  else { let at = null, left = ns.map((_, i) => i); best = 0; bo = []; while (left.length) { left.sort((a, b) => drPathLen(at == null ? dn : ns[at], ns[a]) - drPathLen(at == null ? dn : ns[at], ns[b])); best += drPathLen(at == null ? dn : ns[at], ns[left[0]]); at = left.shift(); bo.push(at); } }
+  return { len: best, order: bo.map(i => stops[i]) };
 }
-function drBatch(w) { // n distinct addresses: near the depot early, spread out later, route length kept comparable within a level
-  const lv = drLevel(w), n = lv.n, [dx, dy] = zc(DR_DEPOT.zone), reach = lv.reach;
-  const pool = DR_ADDR.filter(a => { const [x, y] = zc(a.zone); return Math.hypot(x - dx, y - dy) <= reach; });
-  const src = pool.length >= n + 1 ? pool : DR_ADDR, target = lv.route;
-  let best = null, bd = 1e9;
-  for (let s = 0; s < 28; s++) {
-    const pick = src.slice().sort(() => Math.random() - .5).slice(0, Math.min(n, src.length));
-    const rt = drRouteTime(pick), d = Math.abs(rt - target) + (w <= 2 ? 0 : Math.random() * 3);
-    if (d < bd) { bd = d; best = { pick, rt }; }
+
+// ---- the Dart's ideal run: shortest line through the stops, then a speed profile with the Dart's real numbers ----
+function drBenchTune() { const d = CAR_BY_ID[DRC.bench] || CARS[0]; return drTuneFor(d); }
+function drTuneFor(d) { return { accel: DRC.tune.accel * (1 + (d.spd || 0) / 200), maxSpeed: DRC.tune.maxSpeed * (1 + (d.spd || 0) / 100), turnRate: DRC.tune.turnRate * (1 + (d.hnd || 0) / 100) }; }
+function drLine(order) { // world polyline [x, y, lay, stopIndex|-1] from the depot through every stop, pulled tight where a car can drive straight
+  const N = FDM.nodes, pts = [[DR_DEPOT.spawn[0], DR_DEPOT.spawn[1], 'g', -1]];
+  let at = drNode(DR_DEPOT);
+  order.forEach((a, si) => {
+    const to = drNode(a), p = drPath(at, to) || [at, to];
+    for (let i = 1; i < p.length; i++) pts.push([N[p[i]][0], N[p[i]][1], N[p[i]][2], -1]);
+    const [x, y] = zc(a.zone); pts.push([x, y, a.lay === 'u' ? 'u' : 'g', si]); at = to;
+  });
+  const clear = (a, b) => a[2] === 'g' && b[2] === 'g' && fdDriveLos(a[0], a[1], b[0], b[1]) && !DRG.obst.some(o => segBox(a[0], a[1], b[0], b[1], [o[0] - 22, o[1] - 22, o[2] + 22, o[3] + 22]))
+    && ![.2, .4, .6, .8].some(t => fdRampAt(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t));
+  const out = [pts[0]]; let i = 0;
+  while (i < pts.length - 1) { let j = i + 1; for (let k = i + 2; k < pts.length; k++) { if (pts[k - 1][3] >= 0 && k - 1 > i) break; if (clear(pts[i], pts[k])) j = k; } out.push(pts[j]); i = j; }
+  return out;
+}
+function drProfile(line, tune) { // seconds for a clean run along the line: accelerate, carry speed through corners the car can turn, stop dead in each bay
+  const T = tune, vTop = T.accel / (T.accel / (T.maxSpeed * 1.12) + .5), dec = T.accel * 1.25, ds = 8;
+  const P = [[line[0][0], line[0][1], 0]], lim = [0];
+  for (let i = 0; i < line.length - 1; i++) { const a = line[i], b = line[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / ds));
+    for (let k = 1; k <= n; k++) { P.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, l / n]); lim.push(vTop); }
+    if (b[3] >= 0) lim[lim.length - 1] = 0;                                   // stop dead in the bay
+    else if (i + 2 < line.length) { // the corner at b: the tighter the bend and the shorter the legs, the slower
+      const c = line[i + 2], th = Math.abs(wrap(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])));
+      if (th > .12) { const l2 = Math.hypot(c[0] - b[0], c[1] - b[1]), R = Math.max(40, (Math.min(l, l2) / 2 + 45) / Math.tan(th / 2)); lim[lim.length - 1] = Math.min(vTop, T.turnRate * R); } }
   }
-  return best;
+  const v = lim.slice(); v[0] = 0;
+  for (let i = 1; i < v.length; i++) { const u = Math.max(v[i - 1], 30), a = T.accel * (1 - u / (T.maxSpeed * 1.12)) - .5 * u; v[i] = Math.min(lim[i], Math.sqrt(Math.max(0, v[i - 1] * v[i - 1] + 2 * Math.max(0, a) * P[i][2]))); }
+  for (let i = v.length - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] * v[i + 1] + 2 * dec * P[i + 1][2]));
+  let t = 0; for (let i = 1; i < v.length; i++) t += P[i][2] / Math.max(12, (v[i] + v[i - 1]) / 2);
+  const stops = line.filter(p => p[3] >= 0).length, dir = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+  // turning round: a car can't reverse on the spot, so a stop that sends you back the way you came costs a turn
+  let turn = 0; const uT = (a, b) => DRC.uTurn * clamp((Math.abs(wrap(b - a)) - Math.PI / 2) / (Math.PI / 2), 0, 1);
+  if (line.length > 1) turn += uT(DR_DEPOT.spawn[2], dir(line[0], line[1]));
+  for (let i = 1; i < line.length - 1; i++) if (line[i][3] >= 0) turn += uT(dir(line[i - 1], line[i]), dir(line[i], line[i + 1]));
+  return { t: t + stops * DRC.stop + turn, v, P, vTop, turn };
 }
+function drBench(order) { // + a little settling time per extra stop (measured with a Dart autopilot on the real physics)
+  const line = drLine(order), pr = drProfile(line, drBenchTune()); return { line, raw: pr.t, best: Math.round((pr.t * DRC.benchK + DRC.benchAdd + DRC.stopSlack * Math.max(0, order.length - 2)) * 10) / 10 }; }
+
+// ---- road closures: across a road between two junctions, never on a stop or near the depot ----
+function drSegs() {
+  const R = FDM.roads, wide = r => r[2] - r[0] > r[3] - r[1], H = R.filter(wide), V = R.filter(r => !wide(r)), out = [];
+  for (const h of H) { const xs = V.filter(v => v[1] <= h[3] + 1 && v[3] >= h[1] - 1).map(v => [v[0], v[2]]).sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i + 1 < xs.length; i++) out.push({ h: 1, a: xs[i][1], b: xs[i + 1][0], c0: h[1], c1: h[3] }); }
+  for (const v of V) { const ys = H.filter(h => h[0] <= v[2] + 1 && h[2] >= v[0] - 1 && h[3] >= v[1] - 1 && h[1] <= v[3] + 1).map(h => [h[1], h[3]]).sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i + 1 < ys.length; i++) out.push({ h: 0, a: ys[i][1], b: ys[i + 1][0], c0: v[0], c1: v[2] }); }
+  return out.filter(s => s.b - s.a > 280);
+}
+const drSegBox = (s, p, half) => s.h ? [p - half, s.c0, p + half, s.c1] : [s.c0, p - half, s.c1, p + half];
+const drBoxHits = (b, r, m) => b[0] < r[2] + m && b[2] > r[0] - m && b[1] < r[3] + m && b[3] > r[1] - m;
+function drReachAll(obst) { // every address still reachable from the depot?
+  drGraph(obst); const s = drNode(DR_DEPOT), seen = new Set([s]), q = [s];
+  while (q.length) { const a = q.pop(); for (const [b] of DRG.adj[a]) if (!seen.has(b)) { seen.add(b); q.push(b); } }
+  return DR_ADDR.every(a => seen.has(drNode(a)));
+}
+function drSpec(L) { // the whole level, the same every time you play it
+  if (DR.specs && DR.specs[L]) return DR.specs[L];
+  const rnd = drRng(L * 7919 + 101), lv = drLevel(L), [dx, dy] = zc(DR_DEPOT.zone), segs = drSegs();
+  const blocks = [];
+  for (const s of drShuffle(segs, rnd)) {
+    if (blocks.length >= lv.blocks) break;
+    const p = s.a + (s.b - s.a) * (.35 + rnd() * .3), b = drSegBox(s, p, 14);
+    if (Math.hypot((b[0] + b[2]) / 2 - dx, (b[1] + b[3]) / 2 - dy) < 420) continue;
+    if (DR_ADDR.some(a => drBoxHits(b, a.zone, 70)) || FDM.ramps.some(r => drBoxHits(b, r.r, 40)) || blocks.some(o => Math.hypot(o[0] - b[0], o[1] - b[1]) < 500)) continue;
+    if (!drReachAll(blocks.concat([b]))) continue;
+    blocks.push(b); blocks[blocks.length - 1].seg = s;
+  }
+  drGraph(blocks.map(b => b.slice(0, 4)));
+  // stops: near the depot early, spread out later; pick the batch whose ideal route is closest to the level's target length
+  const pool0 = DR_ADDR.filter(a => { const [x, y] = zc(a.zone); return Math.hypot(x - dx, y - dy) <= lv.reach; });
+  const pool = pool0.length >= lv.n + 1 ? pool0 : DR_ADDR, n = Math.min(lv.n, pool.length);
+  let pick = null, bd = 1e9;
+  for (let s = 0; s < 24; s++) { const p = drShuffle(pool, rnd).slice(0, n), o = drOrder(p), rt = o.len / 233 + n * 2.3, d = Math.abs(rt - lv.route); if (d < bd) { bd = d; pick = p; } }
+  const spec = { L, lv, stops: pick, blocks, jams: [], peds: [], cops: lv.cops };
+  if (typeof drHazSpec === 'function') drHazSpec(spec, rnd, segs);   // jams + crossings (13b)
+  drGraph(blocks.map(b => b.slice(0, 4)).concat(spec.jams.map(j => j.box)));
+  const o = drOrder(pick), b = drBench(o.order);
+  Object.assign(spec, { order: o.order, line: b.line, raw: b.raw, best: b.best, obst: DRG.obst });
+  (DR.specs = DR.specs || {})[L] = spec;
+  return spec;
+}
+
 // ---- flow ----
 function openDelivery() { $('drSheet').classList.remove('hidden'); renderDrSheet(); fdLoadArt(); }
+const drStarsOf = L => (DR.stars[L] && DR.stars[L][0]) | 0;
 function renderDrSheet() {
   const lim = Math.max(maxWave, 1); if (!CARS.some(d => d.id === DR.car && d.unlock <= lim)) DR.car = CARS[0].id;
-  $('dsCars').innerHTML = CARS.map(d => { const lk = d.unlock > lim; return '<button class="bsCar' + (d.id === DR.car ? ' on' : '') + (lk ? ' lk' : '') + '" data-dcar="' + d.id + '"' + (lk ? ' disabled' : '') + '><img src="' + tileUrl(d.id) + '" alt=""><b>' + d.name + '</b><small>' + (lk ? '🔒 wave ' + d.unlock : d.tag || '') + '</small></button>'; }).join('');
+  $('dsCars').innerHTML = CARS.map(d => { const lk = d.unlock > lim, sp = d.spd || 0; return '<button class="bsCar' + (d.id === DR.car ? ' on' : '') + (lk ? ' lk' : '') + '" data-dcar="' + d.id + '"' + (lk ? ' disabled' : '') + '><img src="' + tileUrl(d.id) + '" alt=""><b>' + d.name + '</b><small>' + (lk ? '🔒 wave ' + d.unlock : d.id === DRC.bench ? 'sets the times' : (sp > 6 ? 'faster' : sp < 6 ? 'slower' : 'same') + ' than Dart') + '</small></button>'; }).join('');
   DR.top = Math.max(DR.top | 0, (DR.best.w | 0) + 1, 1); DR.sel = clamp(DR.sel | 0 || DR.top, 1, DR.top);
-  $('dsStats').innerHTML = '<span>🔩 <b>' + GAR.gp.toLocaleString() + ' GP</b></span><span>🏁 Best <b>' + (DR.best.w ? 'level ' + DR.best.w : '-') + '</b></span>';
+  const tot = Object.keys(DR.stars).reduce((s, k) => s + drStarsOf(k), 0);
+  $('dsStats').innerHTML = '<span>🔩 <b>' + GAR.gp.toLocaleString() + ' GP</b></span><span>⭐ <b>' + tot + '</b></span>';
   const N = Math.max(11, DR.top + 2);
-  $('dsLv').innerHTML = Array.from({ length: N }, (_, i) => { const L = i + 1, lk = L > DR.top; return '<button data-dlv="' + L + '" class="' + (L === DR.sel ? 'on' : '') + (lk ? ' lk' : L <= DR.best.w ? ' done' : '') + '"' + (lk ? ' disabled' : '') + '>' + (lk ? '🔒' : L) + '</button>'; }).join('');
+  $('dsLv').innerHTML = Array.from({ length: N }, (_, i) => { const L = i + 1, lk = L > DR.top, s = drStarsOf(L); return '<button data-dlv="' + L + '" class="' + (L === DR.sel ? 'on' : '') + (lk ? ' lk' : s ? ' done' : '') + '"' + (lk ? ' disabled' : '') + '>' + (lk ? '🔒' : L + '<i class="dsStar s' + s + '">' + (s ? '★'.repeat(s) : '') + '</i>') + '</button>'; }).join('');
+  const r = DR.stars[DR.sel];
+  $('dsLvInfo').innerHTML = r ? 'Level ' + DR.sel + ' best <b>' + drFmt(r[1]) + '</b> ' + drStarStr(r[0]) : 'Level ' + DR.sel + ' · not played yet';
   $('dsGo').textContent = 'START LEVEL ' + DR.sel;
 }
 document.addEventListener('click', e => {
@@ -968,22 +1064,23 @@ async function startDelivery(level) {
   cars = []; debris = []; parts = []; texts = []; rings = []; pickups = []; booms = []; emotes = []; SPIKES = []; GOO = []; SMOKES = [];
   wave = 1; waveMode = 'delivery'; introT = 0; score = 0; shake = 0; gameOverT = 0; paused = false; hitStop = 0; slowT = 0; flashA = 0; hurtA = 0; combo.n = 0; combo.t = 0; kills = 0;
   setArena(FOUNDRY_IDX);
-  const [sx, sy, sa] = DR_DEPOT.spawn;
-  player = makeCar(sx, sy, sa, PLAYER_COL, true, 1); player.pid = PID; player.pname = pname; applyCar(player, CAR_BY_ID[DR.car] || CAR_BY_ID.cruiser); player.club = myClubId();
-  Object.assign(player, DRC.tune, { mod: '', perk: '', lay: 'g' }); cars.push(player);
-  drSpawnTraffic(DR.sel);
-  Object.assign(DR, { runPaid: {}, phase: 'load', t: DRC.loadT, wave: DR.sel - 1, start: DR.sel, pk: [], done: 0, earn: 0, kits: 0, stopT: 0, latched: null, kitT: 14, kitsOn: [], fixed: 0, charged: 0, end: '' });
+  const L = DR.sel, spec = drSpec(L);
+  if (typeof drHazStart === 'function') drHazStart(spec);   // closures go into the world before anything spawns
+  const [sx, sy, sa] = DR_DEPOT.spawn, cd = CAR_BY_ID[DR.car] || CAR_BY_ID.cruiser;
+  player = makeCar(sx, sy, sa, PLAYER_COL, true, 1); player.pid = PID; player.pname = pname; applyCar(player, cd); player.club = myClubId();
+  Object.assign(player, drTuneFor(cd), { nitro: DRC.tune.nitro, mod: '', perk: '', lay: 'g' }); cars.push(player);
+  drSpawnTraffic(L);
+  if (typeof drHazSpawn === 'function') drHazSpawn(spec);   // jams, cops, pedestrians
+  Object.assign(DR, { runPaid: {}, phase: 'load', t: DRC.loadT, wave: L, start: L, spec, pk: [], done: 0, earn: 0, kits: 0, stopT: 0, latched: null, kitT: 14, kitsOn: [], clock: 0, final: 0, fines: 0, busts: 0, peds: 0, end: '', res: null });
   state = 'play'; $('overlay').classList.add('hidden'); document.body.classList.add('dr'); $('drHud').classList.remove('hidden');
-  snapCamera(); clearSkids(); banner('DELIVERY RUN · LEVEL ' + DR.sel, 'Loading your batch at the depot...', 1300); updateHud();
+  snapCamera(); clearSkids(); banner('DELIVERY · LEVEL ' + L, '★★★ under ' + drFmt(spec.best + DRC.star3) + ' · ★★ under ' + drFmt(spec.best + DRC.star2), 1500); updateHud();
 }
 function drLoad() { // the whole batch at once
-  DR.wave++; wave = DR.wave;
-  const b = drBatch(DR.wave), syms = DR_SYM.slice().sort(() => Math.random() - .5);
-  DR.pk = b.pick.map((a, i) => ({ a, sym: syms[i], col: DR_COL[DR_SYM.indexOf(syms[i])], done: false }));
-  const lv = drLevel(DR.wave); drSpawnTraffic(DR.wave);
-  DR.limit = Math.round(b.rt * lv.slack + 3 + lv.extraT); DR.timeLeft = DR.limit; DR.route = b.rt;
+  const spec = DR.spec, lv = spec.lv, syms = drShuffle(DR_SYM, drRng(spec.L * 31 + 7));
+  DR.pk = spec.stops.map((a, i) => ({ a, sym: syms[i], col: DR_COL[DR_SYM.indexOf(syms[i])], done: false }));
   DR.phase = 'preview'; DR.t = DR.prevT = lv.preview; DR.latched = null;
   VIEW_K = drFitZoom(); resize(); camX = DR.cam[0]; camY = DR.cam[1]; beep(520, .08); SFX.pick && SFX.pick();
+  const nw = DR_NEW[spec.L]; if (nw) setTimeout(() => { if (DR.phase === 'preview') banner(nw[0] + ' NEW: ' + nw[1], nw[2], Math.min(2600, DR.t * 1000)); }, 300);
 }
 function drFitZoom() { // pull the camera back until the depot, every address and its label fit on screen
   const pts = [zc(DR_DEPOT.zone), ...DR.pk.map(p => zc(p.a.zone))], base = Math.min(innerWidth / VIEW_W, innerHeight / VIEW_H);
@@ -997,71 +1094,75 @@ function drFitZoom() { // pull the camera back until the depot, every address an
 }
 function drTick(dt) {
   if (DR.phase === 'load') { DR.t -= dt; if (DR.t <= 0) drLoad(); return; }
-  if (DR.phase === 'preview') { DR.t -= dt; if (DR.t <= 0) { DR.phase = 'drive'; VIEW_K = 1; resize(); banner('GO!', DR.pk.length + ' drop-offs · ' + DR.limit + ' s', 900); beep(660, .15); } return; }
-  if (player && player.dead && DR.phase !== 'over') { drSettle('wreck'); return; }
+  if (DR.phase === 'preview') { DR.t -= dt; if (DR.t <= 0) { DR.phase = 'drive'; DR.clock = 0; VIEW_K = 1; resize(); banner('GO!', DR.pk.length + ' drop-offs · ★★★ under ' + drFmt(DR.spec.best + DRC.star3), 1000); beep(660, .15); } return; }
+  if (player && player.dead && DR.phase !== 'over' && DR.phase !== 'done') { drSettle('wreck'); return; }
+  if (typeof drHazTick === 'function' && DR.phase === 'drive') drHazTick(dt);
   // repair kits: an occasional detour that trades time for a part
   DR.kitT -= dt; if (DR.kitT <= 0) { DR.kitT = DRC.kitEvery[0] + Math.random() * (DRC.kitEvery[1] - DRC.kitEvery[0]); if (DR.kitsOn.length < DRC.kitMax) drSpawnKit(); }
   for (const k of DR.kitsOn) { k.t += dt; if (player && !player.dead && player.lost > 0 && fdH(player) < .3 && Math.hypot(player.x - k.x, player.y - k.y) < 38) { k.got = true; const lost = PARTS.filter(q => !player.parts[q]); const q = lost[(Math.random() * lost.length) | 0]; player.parts[q] = true; player.lost--; player._key = ''; DR.kits++; addText(k.x, k.y - 30, '🔧 +1 PART', '#7ae582'); ring(k.x, k.y, 40, '#7ae582', .35, 4); beep(880, .08); updateHud(); } }
   DR.kitsOn = DR.kitsOn.filter(k => !k.got);
-  if (DR.phase === 'drive') {
-    DR.timeLeft -= dt;
-    if (DR.timeLeft <= 0) { DR.timeLeft = 0; drSettle('time'); return; }
-    drStops(dt, DR.pk.filter(p => !p.done).length ? DR_ADDR : [], false);
-  } else if (DR.phase === 'return') drStops(dt, [DR_DEPOT], true);
+  if (DR.phase === 'drive') { DR.clock += dt; drStops(dt); }
 }
-function drStops(dt, list, depot) {
+function drFine(s, x, y, why) { DR.clock += s; DR.fines += s; addText(x, y - 50, why + '  +' + s + ' s', '#ff8a8a', true); }
+function drStops(dt) {
   const c = player; if (!c || c.dead) return;
   const sp = Math.hypot(c.vx, c.vy), lay = c.lay || 'g';
-  const z = list.find(a => inRect(c.x, c.y, a.zone) && ((a.lay || 'g') === 'u' ? lay === 'u' : lay === 'g'));
-  DR.inZone = !!z && DR.latched !== z && (depot || DR.pk.some(p => !p.done && p.a === z));                   // let go of the stick in a live box and the car brakes itself
+  const z = DR_ADDR.find(a => inRect(c.x, c.y, a.zone) && ((a.lay || 'g') === 'u' ? lay === 'u' : lay === 'g'));
+  const p = z && DR.pk.find(q => !q.done && q.a === z);
+  DR.inZone = !!p && DR.latched !== z;                   // let go of the stick in a live box and the car brakes itself
   if (!z) { DR.stopT = 0; DR.latched = null; DR.stopAt = null; return; }
-  if (DR.latched === z) return;                          // already handled this stop: move off and come back
+  if (DR.latched === z || !p) return;                   // only boxes with a package in them count
   if (sp < 22) { DR.stopT += dt; DR.stopAt = z; } else { DR.stopT = Math.max(0, DR.stopT - dt * 2); }
   if (DR.stopT < DRC.stop) return;
   DR.latched = z; DR.stopT = 0;
-  if (depot) { drLoad(); return; }
-  const p = DR.pk.find(q => !q.done && q.a === z);
-  if (!p) { addText(c.x, c.y - 40, '✗ No package for here', '#ff9f9f'); thud(.12, 120); return; }
   const L = DR.wave, full = (DR.paid[L] | 0) + (DR.runPaid[L] | 0) < DR.pk.length, gp = full ? DRC.pay : DRC.payRepeat; // full pay once per level, then 1 GP a drop
   if (full) DR.runPaid[L] = (DR.runPaid[L] | 0) + 1;
   p.done = true; DR.done++; DR.earn += gp; score = DR.earn;
-  addText(c.x, c.y - 44, p.sym + '  +' + gp + ' GP' + (full ? '' : ' · replay'), p.col); ring(c.x, c.y, 50, p.col, .4, 5); SFX.combo && SFX.combo(3); beep(990, .07);
+  addText(c.x, c.y - 44, p.sym + '  +' + gp + ' GP · ' + drFmt(DR.clock), p.col); ring(c.x, c.y, 50, p.col, .4, 5); SFX.combo && SFX.combo(3); beep(990, .07); hap('bump');
   if (DR.pk.every(q => q.done)) { // last drop-off stops the clock
-    DR.phase = 'return'; DR.latched = null;
-    DR.top = Math.max(DR.top, DR.wave + 1); lsSet('scrapArenaDeliveryTop', DR.top);
-    banner('LEVEL ' + DR.wave + ' CLEARED', Math.ceil(DR.timeLeft) + ' s to spare · head back to the depot for the next batch', 2400); SFX.win && SFX.win();
+    DR.phase = 'done'; DR.final = DR.clock; const st = drStarsFor(DR.final, DR.spec.best);
+    banner(drStarStr(st) + '  ' + drFmt(DR.final), st === 3 ? 'Perfect run!' : st === 2 ? '3 stars at ' + drFmt(DR.spec.best + DRC.star3) : '2 stars at ' + drFmt(DR.spec.best + DRC.star2), 1800); SFX.win && SFX.win();
+    drSettle('done');
   }
 }
 function drSpawnKit() {
-  const roads = FDM.nodes.filter(n => n[2] === 'g' && !n[3] && FDM.roads.some(r => inRect(n[0], n[1], r)));
+  const roads = FDM.nodes.filter(n => n[2] === 'g' && !n[3] && FDM.roads.some(r => inRect(n[0], n[1], r)) && !DRG.obst.some(o => drBoxHits(o, [n[0], n[1], n[0], n[1]], 50)));
   for (let i = 0; i < 20; i++) { const n = roads[(Math.random() * roads.length) | 0]; if (player && Math.hypot(n[0] - player.x, n[1] - player.y) < 500) continue; if (inRect(n[0], n[1], DR_DEPOT.zone)) continue; DR.kitsOn.push({ x: n[0], y: n[1], t: 0 }); return; }
 }
-function drSettle(why) { // pay for completed deliveries, charge for what's still broken (never more than you have)
-  if (DR.phase === 'over') return;
-  DR.phase = 'over'; DR.end = why;
-  const cleared = DR.wave - (DR.pk.every(q => q.done) ? 0 : 1), missing = player ? player.lost : 0;
-  const bill = missing * DRC.partCost, avail = GAR.gp + DR.earn, charge = Math.min(bill, avail), old = GAR.gp;
+function drSettle(why) { // pay for deliveries and new stars, charge for what's still broken (never more than you have)
+  if (DR.phase === 'over' || (DR.res && DR.res.why)) return;
+  const done = why === 'done'; if (!done) DR.phase = 'over'; DR.end = why;
+  const L = DR.wave, spec = DR.spec, missing = player ? player.lost : 0, prev = DR.stars[L] || [0, 0];
+  const stars = done ? drStarsFor(DR.final, spec.best) : 0, newStars = Math.max(0, stars - prev[0]), starGP = newStars * DRC.starPay;
+  const earn = DR.earn + starGP, bill = missing * DRC.partCost, avail = GAR.gp + earn, charge = Math.min(bill, avail), old = GAR.gp;
   GAR.gp = avail - charge; garSave(); try { renderHubGarage(); } catch (e) {}                      // one currency: delivery pays into Garage Points
   for (const k in DR.runPaid) DR.paid[k] = (DR.paid[k] | 0) + DR.runPaid[k]; DR.runPaid = {}; lsSet('scrapArenaDeliveryPaid', DR.paid);
-  DR.res = { cleared, pk: DR.done, earn: DR.earn, missing, bill, charge, old, bank: GAR.gp, kits: DR.kits, why };
-  const nb = cleared > DR.best.w || (cleared === DR.best.w && DR.done > DR.best.p);
-  if (nb) { DR.best = { w: cleared, p: DR.done }; lsSet('scrapArenaDeliveryBest', DR.best); }
-  DR.res.newBest = nb; DR.res.start = DR.start; DR.res.level = DR.wave;
-  DR.top = Math.max(DR.top, cleared + 1); lsSet('scrapArenaDeliveryTop', DR.top);
-  DR.sel = Math.max(1, cleared + 1); lsSet('scrapArenaDeliveryRetry', DR.sel); // Restart picks up at the level that beat you
-  setTimeout(drOver, why === 'wreck' ? 1400 : 700);
+  const pb = done && (!prev[1] || DR.final < prev[1]);
+  if (done) { DR.stars[L] = [Math.max(prev[0], stars), pb ? Math.round(DR.final * 10) / 10 : prev[1]]; lsSet('scrapArenaDeliveryStars', DR.stars);
+    if (L > DR.best.w || (L === DR.best.w && DR.done > DR.best.p)) { DR.best = { w: Math.max(L, DR.best.w), p: DR.done }; lsSet('scrapArenaDeliveryBest', DR.best); }
+    DR.top = Math.max(DR.top, L + 1); lsSet('scrapArenaDeliveryTop', DR.top); }
+  DR.sel = L; lsSet('scrapArenaDeliveryRetry', DR.sel);          // Retry replays this level; Next goes on
+  DR.res = { why, level: L, done, time: DR.final, best: spec.best, stars, prevStars: prev[0], newStars, starGP, pb, prevBest: prev[1], pk: DR.done, n: DR.pk.length, earn, missing, bill, charge, old, bank: GAR.gp, kits: DR.kits, fines: DR.fines, busts: DR.busts, peds: DR.peds };
+  const res = DR.res; setTimeout(() => { if (DR.res === res && drOn()) drOver(); }, why === 'wreck' ? 1400 : done ? 1900 : 700);   // a newer run cancels it
 }
 function drOver() {
+  if (DR.phase === 'done') DR.phase = 'over';
   state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('dr'); VIEW_K = 1; resize(); $('drHud').classList.add('hidden');
   const r = DR.res; if (!r) return;
-  $('overlay').querySelector('#card h1').innerHTML = r.why === 'wreck' ? 'CAR <span>WRECKED</span>' : r.why === 'time' ? 'OUT OF <span>TIME</span>' : 'SHIFT <span>OVER</span>';
+  $('overlay').querySelector('#card h1').innerHTML = r.why === 'wreck' ? 'CAR <span>WRECKED</span>' : r.done ? 'LEVEL ' + r.level + ' <span>DONE</span>' : 'SHIFT <span>OVER</span>';
   const row = (k, v, cls) => '<div class="drRow' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b></div>';
-  $('final').innerHTML = '<div class="drRes">' + row(r.cleared >= r.level ? 'Levels cleared' : 'Stopped at', r.cleared >= r.level ? (r.cleared - r.start + 1) + ' (to level ' + r.cleared + ')' : 'level ' + r.level + (r.cleared >= r.start ? ' · cleared ' + (r.cleared - r.start + 1) : '')) + (r.newBest ? row('Best', 'level ' + r.cleared + ' <em>NEW BEST</em>') : '') + row('Packages delivered', r.pk + ' · +' + r.earn + ' GP', 'plus') + (r.kits ? row('Repair kits picked up', r.kits) : '') +
-    row('Repairs at the depot', r.missing + ' part' + (r.missing === 1 ? '' : 's') + ' · −' + r.charge + ' GP' + (r.charge < r.bill ? ' <small>(capped at ' + (r.old + r.earn) + ')</small>' : ''), 'minus') +
-    row('🔩 Garage Points', r.old + ' → <b>' + r.bank + '</b>', 'bank') + '</div><p class="drBest">Best: level ' + DR.best.w + ' · ' + DR.best.p + ' packages · Restart plays level ' + DR.sel + ' again</p>';
+  const head = r.done ? '<div class="drStars">' + [1, 2, 3].map(i => '<i class="' + (i <= r.stars ? 'on' : '') + '" style="animation-delay:' + (i * .18) + 's">★</i>').join('') + '</div>' +
+    '<div class="drTimeBig">' + drFmt(r.time) + (r.pb ? ' <em>' + (r.prevBest ? 'NEW BEST' : 'FIRST CLEAR') + '</em>' : '') + '</div>' +
+    '<div class="drTargets"><span class="' + (r.stars >= 3 ? 'got' : '') + '">★★★ ' + drFmt(r.best + DRC.star3) + '</span><span class="' + (r.stars >= 2 ? 'got' : '') + '">★★ ' + drFmt(r.best + DRC.star2) + '</span><span>Dart ideal ' + drFmt(r.best) + '</span></div>'
+    : '<div class="drTimeBig dim">' + r.pk + ' of ' + r.n + ' delivered</div>';
+  $('final').innerHTML = head + '<div class="drRes">' +
+    (r.fines ? row('Penalties', (r.peds ? r.peds + ' pedestrian' + (r.peds === 1 ? '' : 's') : '') + (r.peds && r.busts ? ' · ' : '') + (r.busts ? r.busts + ' pulled over' : '') + ' · +' + r.fines.toFixed(1) + ' s', 'minus') : '') +
+    row('Packages delivered', r.pk + ' · +' + (r.earn - r.starGP) + ' GP', 'plus') + (r.starGP ? row('New stars', '+' + r.newStars + ' ★ · +' + r.starGP + ' GP', 'plus') : '') + (r.kits ? row('Repair kits picked up', r.kits) : '') +
+    (r.missing ? row('Repairs at the depot', r.missing + ' part' + (r.missing === 1 ? '' : 's') + ' · −' + r.charge + ' GP' + (r.charge < r.bill ? ' <small>(capped at ' + (r.old + r.earn) + ')</small>' : ''), 'minus') : '') +
+    row('🔩 Garage Points', r.old + ' → <b>' + r.bank + '</b>', 'bank') + '</div>';
   $('card').classList.add('over'); $('card').classList.remove('teamRes', 'spBomb'); $('banner').classList.remove('show'); netResUi(false);
-  showAgain('delivery', 'Delivery Run · level ' + DR.sel);
+  showAgain('delivery', 'Delivery · level ' + r.level);
   $('overlay').classList.remove('hidden'); renderHub();
 }
-function drLeave() { document.body.classList.remove('dr'); $('drHud').classList.add('hidden'); if (DR.phase !== 'over') DR.phase = 'idle'; if (drOn()) { VIEW_K = 1; resize(); } }
+function drLeave() { document.body.classList.remove('dr'); $('drHud').classList.add('hidden'); if (typeof drHazStop === 'function') drHazStop(); if (DR.phase !== 'over') DR.phase = 'idle'; if (drOn()) { VIEW_K = 1; resize(); } }
 

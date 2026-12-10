@@ -107,6 +107,7 @@ function genLayout(id, R2) {
   return { groups, fixed, barrels, oil, puddles };
 }
 function setArena(i) {
+  if (typeof drHazStop === 'function') drHazStop();
   arenaIdx = i; arena = ARENA_ALL[i] || ARENAS[0]; OBST_C = []; setWorld(arena); SPIKES = []; GOO = []; SMOKES = [];
   const R2 = gameMode === 'daily' && daily && !devRun ? rng(daily.seed + i * 101 + 7) : Math.random;
   LAY = arena === DEPOT ? depotLayout() : arena === FDM ? fdLayout() : genLayout(arena.id, R2); wetMarks = [];
