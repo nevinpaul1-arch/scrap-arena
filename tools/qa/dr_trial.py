@@ -45,7 +45,7 @@ async def main():
         # replay level 1 slowly -> 1 star, keeps 3 stars + best time, replay pay
         await pg.click('#goAgain'); await pg.wait_for_function("__dr.DR.phase==='drive'", timeout=20000)
         check('retry plays level 1', await ev("__dr.DR.wave")==1)
-        await drop(0); await drop(1, extra=40)
+        await drop(0); await drop(1, extra=30)
         await pg.wait_for_function("__dr.state==='over'", timeout=8000); await pg.wait_for_timeout(400)
         r=json.loads(await ev("JSON.stringify(__dr.DR.res)")); P(r)
         st=json.loads(await ev("localStorage.scrapArenaDeliveryStars"))['1']

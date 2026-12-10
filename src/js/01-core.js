@@ -31,7 +31,7 @@ function updateCamera(dt) {
   else { const t = performance.now() / 1000; tx = W / 2 + Math.sin(t * .12) * 300; ty = H / 2 + Math.sin(t * .09) * 140; }
   const hw = innerWidth / (2 * ppu), hh = innerHeight / (2 * ppu * TK);
   const x0 = CB.x0 + hw, x1 = CB.x1 - hw, y0 = CB.y0 + hh, y1 = CB.y1 - hh;
-  tx = x0 > x1 ? (CB.x0 + CB.x1) / 2 : clamp(tx, x0, x1); ty = y0 > y1 ? (CB.y0 + CB.y1) / 2 : clamp(ty, y0, y1);
+  if (!(drOn() && DR.phase === 'preview' && DR.cam)) { tx = x0 > x1 ? (CB.x0 + CB.x1) / 2 : clamp(tx, x0, x1); ty = y0 > y1 ? (CB.y0 + CB.y1) / 2 : clamp(ty, y0, y1); }
   const k = 1 - Math.exp(-(state === 'play' ? 5 : 1.2) * dt); camX += (tx - camX) * k; camY += (ty - camY) * k;
 }
 function specTarget() { // who the camera watches while you're wrecked: a team-mate first

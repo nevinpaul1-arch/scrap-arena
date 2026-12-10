@@ -239,7 +239,7 @@ const DEV_BUILD = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.
 
 /* ---------- what's new: shown once per update to returning players (bump NEWS.v with each release) ---------- */
 const NEWS = { v: '2026-12-10', items: [
-  ['📦', 'Delivery is now a time trial', 'Coloured arrows point to every stop. Beat the Dart\'s ideal time for up to 3 stars. Later levels add road works, pedestrians, cops and traffic jams.'],
+  ['📦', 'Delivery is now a time trial', 'Coloured arrows point to every stop. Beat the Dart\'s ideal time for up to 3 stars. Customers wait at each stop: too slow and they cancel. Later levels add road works, pedestrians, cops and traffic jams.'],
   ['🏭', 'Foundry District repainted', 'Hide & Run and Delivery Run get the new look: every building redone in the same style as the other maps, sharper shops, a proper pharmacy and hardware store, and cleaner scrap piles.'],
   ['⚡', 'Faster loading', 'The game now downloads in pieces and keeps them, so updates are much smaller and it starts quicker after the first visit.'],
 ] };

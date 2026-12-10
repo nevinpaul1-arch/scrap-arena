@@ -31,7 +31,7 @@ function updateCamera(dt) {
   else { const t = performance.now() / 1000; tx = W / 2 + Math.sin(t * .12) * 300; ty = H / 2 + Math.sin(t * .09) * 140; }
   const hw = innerWidth / (2 * ppu), hh = innerHeight / (2 * ppu * TK);
   const x0 = CB.x0 + hw, x1 = CB.x1 - hw, y0 = CB.y0 + hh, y1 = CB.y1 - hh;
-  tx = x0 > x1 ? (CB.x0 + CB.x1) / 2 : clamp(tx, x0, x1); ty = y0 > y1 ? (CB.y0 + CB.y1) / 2 : clamp(ty, y0, y1);
+  if (!(drOn() && DR.phase === 'preview' && DR.cam)) { tx = x0 > x1 ? (CB.x0 + CB.x1) / 2 : clamp(tx, x0, x1); ty = y0 > y1 ? (CB.y0 + CB.y1) / 2 : clamp(ty, y0, y1); }
   const k = 1 - Math.exp(-(state === 'play' ? 5 : 1.2) * dt); camX += (tx - camX) * k; camY += (ty - camY) * k;
 }
 function specTarget() { // who the camera watches while you're wrecked: a team-mate first
@@ -6014,8 +6014,8 @@ function hrNev() {}
 /* ================= Delivery Run: a time trial across the Foundry District ================= */
 // all the tuning in one place
 const DRC = { stop: .8, pay: 5, payRepeat: 1, starPay: 5, partCost: 2, loadT: 1.1, retal: .3,
-  kitEvery: [18, 30], kitMax: 2, tune: { accel: 500, maxSpeed: 300, turnRate: 2.7, nitro: .5 }, bench: 'dart', star3: 5, star2: 10, pedFine: 3, bustHold: 2.5,
-  benchK: 1, benchAdd: 0, uTurn: 1.6 };   // calibration of the Dart's ideal time (set from autopilot runs)
+  kitEvery: [18, 30], kitMax: 2, tune: { accel: 500, maxSpeed: 300, turnRate: 2.7, nitro: .5 }, bench: 'dart', star3: 8, star2: 13, patMin: 12, patK: .3, angryT: 8, pedFine: 3, bustHold: 2.5,
+  benchK: 1, benchAdd: 0, uTurn: 1.6, stopSlack: .5 };   // calibration of the Dart's ideal time (set from autopilot runs)
 // fixed addresses: building, curb or bay to stop in (zone), road layer of that zone, rooftop sign
 const DR_ADDR = [
   { id: 'bakery', name: 'Red-awning bakery', icon: '🥖', zone: [1222, 2018, 1328, 2078], sign: [1275, 1915] },
@@ -6033,8 +6033,8 @@ const DR_ADDR = [
   { id: 'copper', name: 'Copper tank works', icon: '🏭', zone: [1250, 796, 1520, 838], sign: [1380, 920] },
   { id: 'pump', name: 'Pump house', icon: '💧', zone: [1790, 796, 2050, 838], sign: [1920, 915] },
   { id: 'shed', name: 'Storage shed door', icon: '🚪', zone: [1700, 1252, 1782, 1340], sign: [1930, 1290] },
-  { id: 'parkroof', name: 'Parking deck roof', icon: '🅿️', zone: [2380, 900, 2600, 1010], lay: 'u', sign: [2490, 955] },
-  { id: 'parklow', name: 'Parking deck, lower level', icon: '🅿️', zone: [2350, 1190, 2520, 1320], sign: [2435, 1360] },
+  { id: 'parkroof', name: 'Parking deck · ROOF', tag: 'ROOF ⬆', icon: '🅿️', zone: [2380, 900, 2600, 1010], lay: 'u', sign: [2490, 955] },
+  { id: 'parklow', name: 'Parking deck · GROUND', tag: 'GROUND', icon: '🅿️', zone: [2350, 1190, 2520, 1320], sign: [2435, 1360] },
   { id: 'wash', name: 'Yellow wash bays', icon: '🧽', zone: [2445, 1590, 2905, 1655], sign: [2675, 1780] },
   { id: 'office', name: 'Scrapyard office', icon: '🗜️', zone: [992, 1596, 1074, 1680], sign: [935, 1636] },
   { id: 'gantry', name: 'Yellow gantry crane', icon: '🏗️', zone: [872, 576, 974, 636], sign: [922, 390] },
@@ -6129,7 +6129,8 @@ function drProfile(line, tune) { // seconds for a clean run along the line: acce
   for (let i = 1; i < line.length - 1; i++) if (line[i][3] >= 0) turn += uT(dir(line[i - 1], line[i]), dir(line[i], line[i + 1]));
   return { t: t + stops * DRC.stop + turn, v, P, vTop, turn };
 }
-function drBench(order) { const line = drLine(order), pr = drProfile(line, drBenchTune()); return { line, raw: pr.t, best: Math.round((pr.t * DRC.benchK + DRC.benchAdd) * 10) / 10 }; }
+function drBench(order) { // + a little settling time per extra stop (measured with a Dart autopilot on the real physics)
+  const line = drLine(order), pr = drProfile(line, drBenchTune()); return { line, raw: pr.t, best: Math.round((pr.t * DRC.benchK + DRC.benchAdd + DRC.stopSlack * Math.max(0, order.length - 2)) * 10) / 10 }; }
 
 // ---- road closures: across a road between two junctions, never on a stop or near the depot ----
 function drSegs() {
@@ -6213,25 +6214,26 @@ async function startDelivery(level) {
   Object.assign(player, drTuneFor(cd), { nitro: DRC.tune.nitro, mod: '', perk: '', lay: 'g' }); cars.push(player);
   drSpawnTraffic(L);
   if (typeof drHazSpawn === 'function') drHazSpawn(spec);   // jams, cops, pedestrians
-  Object.assign(DR, { runPaid: {}, phase: 'load', t: DRC.loadT, wave: L, start: L, spec, pk: [], done: 0, earn: 0, kits: 0, stopT: 0, latched: null, kitT: 14, kitsOn: [], clock: 0, fines: 0, busts: 0, peds: 0, end: '', res: null });
+  Object.assign(DR, { runPaid: {}, phase: 'load', t: DRC.loadT, wave: L, start: L, spec, pk: [], done: 0, earn: 0, kits: 0, stopT: 0, latched: null, kitT: 14, kitsOn: [], clock: 0, final: 0, fines: 0, busts: 0, peds: 0, end: '', res: null, pat: null, cancelled: null });
   state = 'play'; $('overlay').classList.add('hidden'); document.body.classList.add('dr'); $('drHud').classList.remove('hidden');
   snapCamera(); clearSkids(); banner('DELIVERY · LEVEL ' + L, '★★★ under ' + drFmt(spec.best + DRC.star3) + ' · ★★ under ' + drFmt(spec.best + DRC.star2), 1500); updateHud();
 }
 function drLoad() { // the whole batch at once
   const spec = DR.spec, lv = spec.lv, syms = drShuffle(DR_SYM, drRng(spec.L * 31 + 7));
   DR.pk = spec.stops.map((a, i) => ({ a, sym: syms[i], col: DR_COL[DR_SYM.indexOf(syms[i])], done: false }));
-  DR.phase = 'preview'; DR.t = DR.prevT = lv.preview; DR.latched = null;
+  DR.phase = 'preview'; DR.t = DR.prevT = lv.preview; DR.latched = null; DR.pat = drPatience(spec);
   VIEW_K = drFitZoom(); resize(); camX = DR.cam[0]; camY = DR.cam[1]; beep(520, .08); SFX.pick && SFX.pick();
   const nw = DR_NEW[spec.L]; if (nw) setTimeout(() => { if (DR.phase === 'preview') banner(nw[0] + ' NEW: ' + nw[1], nw[2], Math.min(2600, DR.t * 1000)); }, 300);
 }
-function drFitZoom() { // pull the camera back until the depot, every address and its label fit on screen
-  const pts = [zc(DR_DEPOT.zone), ...DR.pk.map(p => zc(p.a.zone))], base = Math.min(innerWidth / VIEW_W, innerHeight / VIEW_H);
-  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); let k = .5;
-  for (let it = 0; it < 3; it++) { const px = 1 / (base * k); // world units per screen pixel at this zoom
-    const w = Math.max(...xs) - Math.min(...xs) + px * 260, h = (Math.max(...ys) - Math.min(...ys)) * TK + px * (120 + 70 + 40) * TK;
-    k = clamp(Math.min(innerWidth / (base * w), innerHeight / (base * h)), .14, 1); }
-  const px = 1 / (base * k);
-  DR.cam = [(Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2 - px * 45];
+function drFitZoom() { // zoom and aim so every stop's pin, label and ring sits on screen, below the HUD
+  const W = innerWidth, H = innerHeight, base = Math.min(W / VIEW_W, H / VIEW_H), top = 106, bot = 10, side = 8, up = 92, dn = 36, half = 112;
+  const pts = [[...zc(DR_DEPOT.zone)], ...DR.pk.map(p => { const [x, y] = zc(p.a.zone); return [x, y - (p.a.lay === 'u' ? FD_LIFT : 0)]; })];
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), rx = Math.max(60, Math.max(...xs) - Math.min(...xs)), ry = Math.max(60, Math.max(...ys) - Math.min(...ys));
+  let k = .5, pb = base;
+  for (let it = 0; it < 6; it++) { pb = base * k / Math.max(.3, k);       // pins are drawn at a fixed screen size (see drDrawSigns)
+    k = clamp(Math.min((W - 2 * side - 2 * half * pb) / (rx * base), (H - top - bot - (up + dn) * pb) / (ry * TK * base)), .14, 1); }
+  pb = base * k / Math.max(.3, k); const s = base * k, ch = ry * TK * s + (up + dn) * pb, y0 = top + Math.max(0, (H - top - bot - ch) / 2);
+  DR.cam = [(Math.max(...xs) + Math.min(...xs)) / 2, Math.min(...ys) - (y0 + up * pb - H / 2) / (TK * s)];
   return k;
 }
 function drTick(dt) {
@@ -6243,7 +6245,16 @@ function drTick(dt) {
   DR.kitT -= dt; if (DR.kitT <= 0) { DR.kitT = DRC.kitEvery[0] + Math.random() * (DRC.kitEvery[1] - DRC.kitEvery[0]); if (DR.kitsOn.length < DRC.kitMax) drSpawnKit(); }
   for (const k of DR.kitsOn) { k.t += dt; if (player && !player.dead && player.lost > 0 && fdH(player) < .3 && Math.hypot(player.x - k.x, player.y - k.y) < 38) { k.got = true; const lost = PARTS.filter(q => !player.parts[q]); const q = lost[(Math.random() * lost.length) | 0]; player.parts[q] = true; player.lost--; player._key = ''; DR.kits++; addText(k.x, k.y - 30, '🔧 +1 PART', '#7ae582'); ring(k.x, k.y, 40, '#7ae582', .35, 4); beep(880, .08); updateHud(); } }
   DR.kitsOn = DR.kitsOn.filter(k => !k.got);
-  if (DR.phase === 'drive') { DR.clock += dt; drStops(dt); }
+  if (DR.phase === 'drive') { DR.clock += dt; drStops(dt); if (DR.phase === 'drive') drCustTick(); }
+}
+// customers wait at each stop: happy inside the 3-star time, then fed up, then they cancel and the round is lost
+function drPatience(spec) { const b = spec.best; return { t3: b + DRC.star3, t2: b + DRC.star2, cancel: Math.round((b + DRC.star2 + Math.max(DRC.patMin, b * DRC.patK)) * 10) / 10 }; }
+function drMood(i, t) { const P = DR.pat; if (!P) return 0; const d = i * .5; return t >= P.cancel ? 4 : t >= P.cancel - DRC.angryT ? 3 : t >= P.t2 + d ? 2 : t >= P.t3 + d ? 1 : 0; }
+function drCustTick() {
+  DR.pk.forEach((p, i) => { if (p.done || DR.phase !== 'drive') return; const m = drMood(i, DR.clock);
+    if (m !== p.mood) { if (m === 3) { beep(300, .14); hap('alert'); } else if (m === 2) beep(420, .08); p.mood = m; }
+    if (m === 3) { const left = Math.ceil(DR.pat.cancel - DR.clock); if (left <= 3 && left !== p.tick) { p.tick = left; beep(250, .07); } }
+    if (m === 4) { p.cancelled = true; DR.cancelled = p; banner('😡 ORDER CANCELLED', 'Customer ' + p.sym + (i + 1) + ' gave up waiting', 1600); hap('big'); thud(.3, 70); drSettle('cancel'); } });
 }
 function drFine(s, x, y, why) { DR.clock += s; DR.fines += s; addText(x, y - 50, why + '  +' + s + ' s', '#ff8a8a', true); }
 function drStops(dt) {
@@ -6259,7 +6270,7 @@ function drStops(dt) {
   DR.latched = z; DR.stopT = 0;
   const L = DR.wave, full = (DR.paid[L] | 0) + (DR.runPaid[L] | 0) < DR.pk.length, gp = full ? DRC.pay : DRC.payRepeat; // full pay once per level, then 1 GP a drop
   if (full) DR.runPaid[L] = (DR.runPaid[L] | 0) + 1;
-  p.done = true; DR.done++; DR.earn += gp; score = DR.earn;
+  p.done = true; p.doneMood = drMood(DR.pk.indexOf(p), DR.clock); DR.done++; DR.earn += gp; score = DR.earn;
   addText(c.x, c.y - 44, p.sym + '  +' + gp + ' GP · ' + drFmt(DR.clock), p.col); ring(c.x, c.y, 50, p.col, .4, 5); SFX.combo && SFX.combo(3); beep(990, .07); hap('bump');
   if (DR.pk.every(q => q.done)) { // last drop-off stops the clock
     DR.phase = 'done'; DR.final = DR.clock; const st = drStarsFor(DR.final, DR.spec.best);
@@ -6284,19 +6295,19 @@ function drSettle(why) { // pay for deliveries and new stars, charge for what's 
     if (L > DR.best.w || (L === DR.best.w && DR.done > DR.best.p)) { DR.best = { w: Math.max(L, DR.best.w), p: DR.done }; lsSet('scrapArenaDeliveryBest', DR.best); }
     DR.top = Math.max(DR.top, L + 1); lsSet('scrapArenaDeliveryTop', DR.top); }
   DR.sel = L; lsSet('scrapArenaDeliveryRetry', DR.sel);          // Retry replays this level; Next goes on
-  DR.res = { why, level: L, done, time: DR.final, best: spec.best, stars, prevStars: prev[0], newStars, starGP, pb, prevBest: prev[1], pk: DR.done, n: DR.pk.length, earn, missing, bill, charge, old, bank: GAR.gp, kits: DR.kits, fines: DR.fines, busts: DR.busts, peds: DR.peds };
-  const res = DR.res; setTimeout(() => { if (DR.res === res && drOn()) drOver(); }, why === 'wreck' ? 1400 : done ? 1900 : 700);   // a newer run cancels it
+  DR.res = { why, level: L, done, time: DR.final, best: spec.best, stars, prevStars: prev[0], newStars, starGP, pb, prevBest: prev[1], pk: DR.done, n: DR.pk.length, cancel: DR.cancelled ? DR.cancelled.sym + (DR.pk.indexOf(DR.cancelled) + 1) : '', earn, missing, bill, charge, old, bank: GAR.gp, kits: DR.kits, fines: DR.fines, busts: DR.busts, peds: DR.peds };
+  const res = DR.res; setTimeout(() => { if (DR.res === res && drOn()) drOver(); }, why === 'wreck' ? 1400 : done || why === 'cancel' ? 1900 : 700);   // a newer run cancels it
 }
 function drOver() {
   if (DR.phase === 'done') DR.phase = 'over';
   state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('dr'); VIEW_K = 1; resize(); $('drHud').classList.add('hidden');
   const r = DR.res; if (!r) return;
-  $('overlay').querySelector('#card h1').innerHTML = r.why === 'wreck' ? 'CAR <span>WRECKED</span>' : r.done ? 'LEVEL ' + r.level + ' <span>DONE</span>' : 'SHIFT <span>OVER</span>';
+  $('overlay').querySelector('#card h1').innerHTML = r.why === 'wreck' ? 'CAR <span>WRECKED</span>' : r.why === 'cancel' ? 'ORDER <span>CANCELLED</span>' : r.done ? 'LEVEL ' + r.level + ' <span>DONE</span>' : 'SHIFT <span>OVER</span>';
   const row = (k, v, cls) => '<div class="drRow' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b></div>';
   const head = r.done ? '<div class="drStars">' + [1, 2, 3].map(i => '<i class="' + (i <= r.stars ? 'on' : '') + '" style="animation-delay:' + (i * .18) + 's">★</i>').join('') + '</div>' +
     '<div class="drTimeBig">' + drFmt(r.time) + (r.pb ? ' <em>' + (r.prevBest ? 'NEW BEST' : 'FIRST CLEAR') + '</em>' : '') + '</div>' +
     '<div class="drTargets"><span class="' + (r.stars >= 3 ? 'got' : '') + '">★★★ ' + drFmt(r.best + DRC.star3) + '</span><span class="' + (r.stars >= 2 ? 'got' : '') + '">★★ ' + drFmt(r.best + DRC.star2) + '</span><span>Dart ideal ' + drFmt(r.best) + '</span></div>'
-    : '<div class="drTimeBig dim">' + r.pk + ' of ' + r.n + ' delivered</div>';
+    : '<div class="drTimeBig dim">' + (r.why === 'cancel' ? '😡 Customer ' + r.cancel + ' gave up · ' : '') + r.pk + ' of ' + r.n + ' delivered</div>';
   $('final').innerHTML = head + '<div class="drRes">' +
     (r.fines ? row('Penalties', (r.peds ? r.peds + ' pedestrian' + (r.peds === 1 ? '' : 's') : '') + (r.peds && r.busts ? ' · ' : '') + (r.busts ? r.busts + ' pulled over' : '') + ' · +' + r.fines.toFixed(1) + ' s', 'minus') : '') +
     row('Packages delivered', r.pk + ' · +' + (r.earn - r.starGP) + ' GP', 'plus') + (r.starGP ? row('New stars', '+' + r.newStars + ' ★ · +' + r.starGP + ' GP', 'plus') : '') + (r.kits ? row('Repair kits picked up', r.kits) : '') +
@@ -6384,6 +6395,7 @@ function drDrawWorld() {
     const [x0, y0, x1, y1] = a.zone, lift = a.lay === 'u' ? FD_LIFT : 0, p = live.get(a);
     if (p && DR.phase !== 'load') { ctx.globalAlpha = .16 + .08 * Math.sin(t * 4); ctx.fillStyle = p.col; ctx.fillRect(x0, y0 - lift, x1 - x0, y1 - y0); ctx.globalAlpha = 1; }
     ctx.strokeStyle = p && DR.phase !== 'load' ? p.col : 'rgba(255,255,255,.35)'; ctx.lineWidth = p ? 4 : 3; ctx.setLineDash([12, 8]); ctx.strokeRect(x0, y0 - lift, x1 - x0, y1 - y0); ctx.setLineDash([]);
+    if (a.tag) { ctx.save(); ctx.translate((x0 + x1) / 2, (y0 + y1) / 2 - lift); ctx.scale(1, 1 / TK); ctx.font = '900 26px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = p ? p.col : 'rgba(255,255,255,.5)'; ctx.globalAlpha = p ? .75 : .45; ctx.fillText(a.tag, 0, 0); ctx.restore(); }
     if (DR.stopAt === a && DR.stopT > 0 && !DR.latched) { ctx.fillStyle = 'rgba(255,209,102,.22)'; ctx.fillRect(x0, y0 - lift, x1 - x0, y1 - y0); }
   }
   // depot
@@ -6398,9 +6410,10 @@ function drDrawSigns() { // over the buildings
   for (const a of DR_ADDR) { const [x, y] = a.sign; ctx.save(); ctx.translate(x, y - (a.lay === 'u' ? FD_LIFT : 0)); ctx.scale(big * .9, big * .9 / TK); ctx.fillStyle = 'rgba(16,18,24,.82)'; drRR(-22, -14, 44, 28, 8); ctx.fill(); ctx.font = '18px system-ui'; ctx.fillText(a.icon, 0, 1); ctx.restore(); }
   { const [x, y] = zc(DR_DEPOT.zone); ctx.save(); ctx.translate(x, y); ctx.scale(big, big / TK); ctx.fillStyle = 'rgba(16,40,24,.85)'; drRR(-48, -16, 96, 32, 9); ctx.fill(); ctx.fillStyle = '#7ae582'; ctx.font = '900 16px system-ui'; ctx.fillText('📦 DEPOT', 0, 1); ctx.restore(); }
   if (DR.phase === 'drive' || DR.phase === 'done') for (const p of DR.pk) { if (p.done) continue; // a bobbing pin over every stop still to do
-    const [x, y] = zc(p.a.zone), bob = Math.sin(performance.now() / 260 + DR.pk.indexOf(p)) * 5; ctx.save(); ctx.translate(x, y - (p.a.lay === 'u' ? FD_LIFT : 0) - 54 + bob); ctx.scale(1, 1 / TK);
+    const [x, y] = zc(p.a.zone), bob = Math.sin(performance.now() / 260 + DR.pk.indexOf(p)) * 5; ctx.save(); if (p.a.tag && player && (p.a.lay === 'u') !== ((player.lay || 'g') === 'u')) ctx.globalAlpha = .45; /* the other level of the deck: faded */ ctx.translate(x, y - (p.a.lay === 'u' ? FD_LIFT : 0) - 54 + bob); ctx.scale(1, 1 / TK);
     ctx.fillStyle = 'rgba(12,14,18,.9)'; ctx.beginPath(); ctx.moveTo(0, 30); ctx.lineTo(-11, 14); ctx.lineTo(11, 14); ctx.closePath(); ctx.fill(); drRR(-22, -18, 44, 34, 10); ctx.fill();
-    ctx.strokeStyle = p.col; ctx.lineWidth = 3; drRR(-22, -18, 44, 34, 10); ctx.stroke(); ctx.fillStyle = p.col; ctx.font = '900 20px system-ui'; ctx.fillText(p.sym + (DR.pk.indexOf(p) + 1), 0, 0); ctx.restore(); }
+    ctx.strokeStyle = p.col; ctx.lineWidth = 3; drRR(-22, -18, 44, 34, 10); ctx.stroke(); ctx.fillStyle = p.col; ctx.font = '900 20px system-ui'; ctx.fillText(p.sym + (DR.pk.indexOf(p) + 1), 0, 0);
+    if (p.a.tag) drTag(p.a.tag, p.col, -36); ctx.restore(); }
   if (DR.phase === 'preview') for (const p of DR.pk) { // the reveal: symbol + landmark on each address
     const [x, y] = zc(p.a.zone); ctx.save(); ctx.translate(x, y - (p.a.lay === 'u' ? FD_LIFT : 0)); ctx.scale(big, big / TK);
     ctx.strokeStyle = p.col; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 30, 0, 6.283); ctx.stroke();
@@ -6411,6 +6424,7 @@ function drDrawSigns() { // over the buildings
   }
   ctx.restore();
 }
+function drTag(t, col, y) { ctx.font = '900 13px system-ui'; const w = ctx.measureText(t).width + 12; ctx.fillStyle = col; drRR(-w / 2, y - 9, w, 18, 6); ctx.fill(); ctx.fillStyle = '#111'; ctx.fillText(t, 0, y + 1); }
 function drRR(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function drDrawTraffic() { // police lights + a stop ring around the player
   if (!drOn()) return;
@@ -6429,10 +6443,30 @@ function drHud(dt) {
   $('drTime').className = ph === 'drive' || ph === 'done' ? 's' + st : '';
   const pace = $('drPace'); if (pace) { const nx = st === 3 ? sp.best + DRC.star3 : st === 2 ? sp.best + DRC.star2 : 0; const h = sp ? '<b class="s' + st + '">' + '★'.repeat(st) + '<i>' + '★'.repeat(3 - st) + '</i></b>' + (nx && ph !== 'preview' && ph !== 'load' ? '<small>' + Math.max(0, nx - t).toFixed(0) + ' s</small>' : '') : ''; if (pace._h !== h) { pace._h = h; pace.innerHTML = h; } }
   $('drCash').textContent = '🔩 ' + DR.earn;
-  $('drPk').innerHTML = DR.pk.filter(p => !p.done).map((p, i) => '<span style="--c:' + p.col + '">' + p.sym + (DR.pk.indexOf(p) + 1) + '</span>').join('');
+  { const live = ph === 'drive' || ph === 'done' || ph === 'over', key = ph === 'load' ? '' : DR.pk.map((p, i) => { const m = p.cancelled ? 4 : p.done ? 'd' + p.doneMood : live ? drMood(i, t) : 0; return m + (m === 3 ? Math.ceil(DR.pat.cancel - t) : ''); }).join('|');
+    const el = $('drPk'); if (el._k !== key) { el._k = key; el.innerHTML = ph === 'load' ? '' : DR.pk.map((p, i) => drCustHtml(p, i, live, t)).join(''); } }
   if (me) { $('drParts').innerHTML = PARTS.map(q => '<i class="' + (me.parts[q] ? 'ok' : '') + '"></i>').join(''); $('drNos').firstChild.style.width = Math.round((me.nitro || 0) * 100) + '%'; }
   const bar = $('drPrev'); bar.classList.toggle('hidden', ph !== 'preview'); if (ph === 'preview') bar.firstChild.style.width = (DR.t / (DR.prevT || 4) * 100) + '%';
   $('drArrow').classList.add('hidden');
+}
+// customers waiting for their parcels: head and shoulders in the stop's colour, the face shows their mood
+const DR_SKIN = ['#f2c79b', '#d9a066', '#a8703f', '#f5d3b0', '#7c4a2a'];
+function drCustHtml(p, i, live, t) {
+  const done = p.done, m = p.cancelled ? 4 : done ? Math.min(1, p.doneMood | 0) : live ? drMood(i, t) : 0, n = p.sym + (i + 1);
+  const grey = m === 4, body = grey ? '#7d838c' : p.col, skin = grey ? '#a5abb3' : m === 3 ? '#ef7d6b' : DR_SKIN[(i * 3 + DR.wave) % DR_SKIN.length], ink = '#26201c';
+  const eyes = m === 0 ? '<path d="M13.6 15.2q2-2.2 4 0M22.4 15.2q2-2.2 4 0" stroke="' + ink + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>' : '<circle cx="15.8" cy="15.4" r="1.4" fill="' + ink + '"/><circle cx="24.2" cy="15.4" r="1.4" fill="' + ink + '"/>';
+  const brows = m >= 2 && m < 4 ? '<path d="' + (m === 3 ? 'M12.6 10.6l5.6 2.6M27.4 10.6l-5.6 2.6' : 'M13 11.8l4.8 1.2M27 11.8l-4.8 1.2') + '" stroke="' + ink + '" stroke-width="' + (m === 3 ? 2 : 1.5) + '" stroke-linecap="round"/>' : '';
+  const mouth = m === 0 ? '<path d="M15 19.2q5 5.2 10 0z" fill="' + ink + '"/>' : m === 1 ? '<path d="M16 20.6h8" stroke="' + ink + '" stroke-width="1.6" stroke-linecap="round"/>' : m === 2 ? '<path d="M15.6 22q4.4-3.2 8.8 0" stroke="' + ink + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>' : m === 3 ? '<path d="M14.6 23.2q5.4-5.4 10.8 0z" fill="#3a1010"/>' : '<path d="M16 21.4h8" stroke="' + ink + '" stroke-width="1.4"/>';
+  const steam = m === 3 ? '<circle cx="7" cy="6" r="2.6" fill="#fff" opacity=".8"/><circle cx="4.6" cy="2.8" r="1.7" fill="#fff" opacity=".6"/><circle cx="33" cy="6" r="2.6" fill="#fff" opacity=".8"/><circle cx="35.4" cy="2.8" r="1.7" fill="#fff" opacity=".6"/>' : '';
+  const svg = '<svg viewBox="0 0 40 40" aria-hidden="true">' + steam + '<path d="M3 40c0-9 7-13.5 17-13.5S37 31 37 40z" fill="' + body + '"/><path d="M15.5 27.2q4.5 3 9 0" stroke="rgba(0,0,0,.25)" stroke-width="1.4" fill="none"/>' +
+    '<circle cx="20" cy="15.5" r="10" fill="' + skin + '"/><path d="M10 15a10 10 0 0 1 20 0c-2.6-3.6-6.2-5-10-5s-7.4 1.4-10 5z" fill="' + (grey ? '#6b7079' : '#3b2a1e') + '"/>' + brows + eyes + mouth +
+    (m === 4 ? '<path d="M8 8l24 24M32 8L8 32" stroke="#e63946" stroke-width="3.4" stroke-linecap="round"/>' : '') + '</svg>';
+  const left = m === 3 ? '<small>' + Math.max(0, Math.ceil(DR.pat.cancel - t)) + '</small>' : '';
+  return '<span class="cust m' + m + (done ? ' done' : '') + '" style="--c:' + p.col + '">' + svg + '<b>' + n + '</b>' + left + '</span>';
+}
+function drRampEnd(up) { // the park ramp: bottom end on the ground, top end on the roof
+  const r = (FDM.ramps.find(q => q.deck === 'park') || {}).r; if (!r) return null;
+  return up ? [(r[0] + r[2]) / 2, r[3] + 10, 0] : [(r[0] + r[2]) / 2, r[1] - 10, FD_LIFT];
 }
 function drDrawArrows() { // screen space: an arrow in each stop's colour, on a ring round your car
   if (!drOn() || !player || player.dead || (DR.phase !== 'drive' && DR.phase !== 'done')) return;
@@ -6440,25 +6474,28 @@ function drDrawArrows() { // screen space: an arrow in each stop's colour, on a 
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const list = [];
   for (const p of DR.pk) { if (p.done) continue;
-    const [x, y] = zc(p.a.zone), [sx, sy] = w2s(x, y - (p.a.lay === 'u' ? FD_LIFT : 0)), d = Math.hypot(sx - px, sy - py);
-    if (d >= R * 1.35) list.push({ p, d, a: Math.atan2(sy - py, sx - px) });   // close enough and the pin does the job
+    const roof = p.a.lay === 'u', onRoof = (player.lay || 'g') === 'u', via = roof !== onRoof ? drRampEnd(roof) : null;
+    let [x, y] = zc(p.a.zone), lift = roof ? FD_LIFT : 0; if (via) { [x, y, lift] = via; }
+    const [sx, sy] = w2s(x, y - lift), d = Math.hypot(sx - px, sy - py);
+    if (via && !roof) { if (!list.some(q => q.down)) list.push({ p: { col: '#ffffff', sym: '⬇', down: 1 }, down: 1, d, a: Math.atan2(sy - py, sx - px), via: ' RAMP' }); continue; }   // on the roof: one arrow down for every ground stop
+    if (d >= R * 1.35 || via) list.push({ p, d, a: Math.atan2(sy - py, sx - px), via: via ? ' ⬆ramp' : (p.a.tag ? (roof ? ' ROOF' : ' GND') : '') });   // close enough and the pin does the job
   }
   // fan out arrows that point the same way, so each label stays readable
   const sep = .34; list.sort((u, v) => u.a - v.a);
   for (let it = 0; it < 4; it++) for (let i = 0; i + 1 < list.length; i++) { const g = list[i + 1].a - list[i].a; if (g < sep) { list[i].a -= (sep - g) / 2; list[i + 1].a += (sep - g) / 2; } }
-  for (const { p, d, a } of list) {
+  for (const { p, d, a, via } of list) {
     const ax = px + Math.cos(a) * R, ay = py + Math.sin(a) * R, near = clamp(1 - (d - R) / 900, 0, 1);
     ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.scale(ps * (.9 + near * .25), ps * (.9 + near * .25));
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.moveTo(19, 1.5); ctx.lineTo(-9, -12.5); ctx.lineTo(-3, 1.5); ctx.lineTo(-9, 15.5); ctx.closePath(); ctx.fill();
     ctx.fillStyle = p.col; ctx.strokeStyle = 'rgba(10,12,16,.9)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-10, -14); ctx.lineTo(-4, 0); ctx.lineTo(-10, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
     const lx = px + Math.cos(a) * (R + 22 * ps), ly = py + Math.sin(a) * (R + 22 * ps);
-    ctx.font = '900 ' + Math.round(13 * ps) + 'px system-ui'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.8)'; const tx = p.sym + (DR.pk.indexOf(p) + 1); ctx.strokeText(tx, lx, ly); ctx.fillStyle = p.col; ctx.fillText(tx, lx, ly);
+    ctx.font = '900 ' + Math.round(13 * ps) + 'px system-ui'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.8)'; const tx = p.down ? '⬇ RAMP' : p.sym + (DR.pk.indexOf(p) + 1) + via; ctx.strokeText(tx, lx, ly); ctx.fillStyle = p.col; ctx.fillText(tx, lx, ly);
   }
   ctx.restore();
 }
 
-if (typeof DEV_BUILD !== 'undefined' && DEV_BUILD) window.__dr = { get DRH() { return DRH; }, DR, DRC, DR_ADDR, DR_DEPOT, DRG, startDelivery, drLevel, renderDrSheet, drSpec, drBench, drLine, drProfile, drOrder, drTuneFor, drSettle, drStarsFor, get player() { return player; }, get cars() { return cars; }, get state() { return state; } };
+if (typeof DEV_BUILD !== 'undefined' && DEV_BUILD) window.__dr = { get DRH() { return DRH; }, previewBoxes() { const pb = Math.min(innerWidth / VIEW_W, innerHeight / VIEW_H) * VIEW_K / Math.max(.3, VIEW_K); return DR.pk.map(p => { const [x, y] = zc(p.a.zone), [sx, sy] = w2s(x, y - (p.a.lay === 'u' ? FD_LIFT : 0)); return [Math.round(sx - 105 * pb), Math.round(sy - 92 * pb), Math.round(sx + 105 * pb), Math.round(sy + 34 * pb), p.a.id]; }); }, DR, DRC, DR_ADDR, DR_DEPOT, DRG, startDelivery, drLevel, renderDrSheet, drSpec, drBench, drLine, drProfile, drOrder, drTuneFor, drSettle, drStarsFor, get player() { return player; }, get cars() { return cars; }, get state() { return state; } };
 
 if (typeof DEV_BUILD !== 'undefined' && DEV_BUILD) window.__hr = { HR, HRC, HRX, FDM, FDI, get cars() { return cars; }, get player() { return player; }, get state() { return state; }, fdSees, fdH, fdCover, fdLayer, startHideSP, hrEnd, hrStandings, get arena() { return arena.id; }, get W() { return W; }, setPos(c, x, y, a, lay) { Object.assign(c, { x, y, a, vx: 0, vy: 0, lay: lay || 'g', ramp: null }); }, near(x, y, l) { return fdNearest(x, y, l || 'g'); }, hrClue, hrTick, sat, collide, fdCollide, rampT, fdRampAt, fdClear, fdNearest, fdDriveLos, fdPath };
 /* ---------- Delivery hazards: road works, pedestrians, cops, traffic jams ---------- */
