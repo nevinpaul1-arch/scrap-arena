@@ -226,7 +226,7 @@ function startBombSP(dev) {
 }
 function bombSpOver(quit) { try { bombSpOverInner(quit); } catch (e) { resultsFailSafe(e); } }
 function bombSpOverInner(quit) {
-  state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('vs');
+  state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('vs'); document.body.classList.add('modeDone');
   const r = teamPayload('versus'), w = r.vs.winner, me = r.players.find(p => p[5] === PID), myT = me ? me[6] : 0;
   const h1 = $('overlay').querySelector('#card h1');
   h1.innerHTML = quit ? 'MATCH <span>ABANDONED</span>' : w < 0 ? "IT'S A <span>DRAW</span>" : w === myT ? 'YOUR TEAM <span style="color:' + TEAM_COL[w] + '">WINS!</span>' : '<span style="color:' + TEAM_COL[w] + '">' + TEAM_NAME[w] + '</span> TEAM WINS';
@@ -1075,7 +1075,7 @@ $('pmMenu').addEventListener('click', goMenu);
 function pmHapUi() { $('pmHap').textContent = '📳 VIBRATION: ' + (HAP.on ? 'ON' : 'OFF'); $('pmHap').classList.toggle('off', !HAP.on); }
 $('pmHap').addEventListener('click', () => { HAP.on = !HAP.on; lsSet('scrapArenaHaptics', HAP.on ? 1 : 0); pmHapUi(); if (HAP.on) { HAP.last = 0; hap('hit'); } });
 pmHapUi();
-setInterval(() => document.body.classList.toggle('playing', state === 'play'), 250);
+setInterval(() => { document.body.classList.toggle('playing', state === 'play'); if (state === 'play') document.body.classList.remove('modeDone'); }, 250); // modeDone hides the Waves HUD behind another mode's results
 addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !paused) setPause(true); });
 // if building a results screen ever throws, still land on a usable screen instead of a frozen game
 function resultsFailSafe(e) {

@@ -2014,7 +2014,7 @@ function renderBoard(hi) {
   const box = el.querySelector('.rows');
   const row = (i, name, car, w, sc, me) => '<div class="row' + (me ? ' me' : '') + '"><span>' + (i + 1) + '</span><span class="n">' + esc(name) + (car ? ' · ' + esc(car) : '') + '</span><span>W' + (w | 0) + '</span><span class="s">' + (sc | 0) + '</span></div>';
   if (boardTab === 'local') {
-    box.innerHTML = scores.length ? scores.slice(0, 10).map((r, i) => row(i, String(r.name || 'Player').slice(0, 14), r.car, r.wave, r.score, i === lastLocalHi)).join('') : '<div class="msg">No runs on this device yet.</div>';
+    box.innerHTML = scores.length ? scores.slice(0, 10).map((r, i) => row(i, String(r.name || 'Player').slice(0, 14), r.car, r.wave, r.score, i === lastLocalHi)).join('') : '<div class="msg">No scored Waves runs on this device yet.</div>';
     return;
   }
   const d = boardCache[boardTab];
@@ -2056,7 +2056,7 @@ setInterval(() => { const c = $('dailyCd'); if (c && state !== 'play') { if (tod
 function endGame(won, quit) { try { endGameInner(won, quit); } catch (e) { resultsFailSafe(e); } }
 function endGameInner(won, quit) {
   if (gameMode === 'hide' && !NET.role) { hrOver(quit); return; }
-  if (gameMode === 'delivery') { if (DR.phase !== 'over') drSettle('quit'); return; }
+  if (gameMode === 'delivery') { if (DR.phase !== 'over') drSettle('quit'); if (quit && DR.res && state === 'play') drOver(); return; }
   if (NET.role && NET.started) { netShowResults({ hostLeft: false }); return; }
   if (LOCAL_TEAM && !NET.role) { bombSpOver(quit); return; }
   state = 'over'; paused = false; $('pauseMenu').classList.add('hidden');
@@ -2094,8 +2094,8 @@ function endGameInner(won, quit) {
   updateHud();
   { const ck = !isD && !quit ? getCheckpoint() : null; $('final').textContent = msg + (ck ? '  •  Checkpoint saved at wave ' + (ck.wave + 1) + ': tap CONTINUE' : '');
     const cp = !quit || score > 0 ? clubAwardRun(isD ? 'daily' : 'waves', score, kills, bossKills) : null; $('clubAwardBox').innerHTML = cp || !myClubId() ? clubAwardHtml(cp) : ''; if (!wasDev) achRun(isD && !quit, score, kills, bossKills); }
-  renderBoard(idx); renderDailyBox(); renderContinue();
-  $('card').classList.remove('teamRes', 'spBomb'); $('goBomb').innerHTML = 'BOMB RUN<small>3v3 vs bots · The Depot</small>';
+  renderBoard(idx); if (boardTab !== 'local' && !boardCache[boardTab]) loadBoard(); renderDailyBox(); renderContinue(); // no score sent (0 points, practice) = nothing else fetches this tab
+  $('card').classList.remove('teamRes', 'spBomb', 'noBoard'); $('goBomb').innerHTML = 'BOMB RUN<small>3v3 vs bots · The Depot</small>';
   $('card').classList.add('over'); $('banner').classList.remove('show');
   { const ag = isD ? 'goDaily' : (getCheckpoint() && !quit && !$('goCont').classList.contains('hidden') ? 'goCont' : 'go'); for (const id of ['go', 'goCont', 'goDaily', 'goBomb', 'goOnline']) $(id).classList.toggle('again', id === ag); }
   $('overlay').querySelector('#card h1').innerHTML = won ? 'DAILY <span>DONE</span>' : quit ? 'RUN <span>ENDED</span>' : 'YOU’RE <span>SCRAP</span>';
@@ -2348,11 +2348,12 @@ const NEWS = { v: '2026-12-10', items: [
   ['🏭', 'Foundry District repainted', 'Hide & Run and Delivery Run get the new look: every building redone in the same style as the other maps, sharper shops, a proper pharmacy and hardware store, and cleaner scrap piles.'],
   ['⚡', 'Faster loading', 'The game now downloads in pieces and keeps them, so updates are much smaller and it starts quicker after the first visit.'],
 ] };
+const NEWS_KEY = DEV_BUILD ? 'scrapArenaNewsDev' : 'scrapArenaNews'; // /dev/ shares storage with the main site: separate keys so each card shows once, not every time you switch
 function showNews() {
   if (state !== 'menu' || document.getElementById('newsCard') || new URLSearchParams(location.search).get('room')) return;
-  const seen = lsGet('scrapArenaNews', ''), returning = maxWave > 1 || !!localStorage.getItem('scrapArenaName') || (GAR.gp | 0) > 0 || Object.keys(GAR.ach || {}).length > 0;
+  const seen = lsGet(NEWS_KEY, ''), returning = maxWave > 1 || !!localStorage.getItem('scrapArenaName') || (GAR.gp | 0) > 0 || Object.keys(GAR.ach || {}).length > 0;
   if (seen === NEWS.v) return;
-  lsSet('scrapArenaNews', NEWS.v); if (!returning) return;            // brand-new players start clean; they see the next one
+  lsSet(NEWS_KEY, NEWS.v); if (!returning) return;            // brand-new players start clean; they see the next one
   const ov = document.createElement('div'); ov.id = 'newsCard';
   ov.innerHTML = '<div class="nwBox" role="dialog" aria-label="What’s new"><button class="nwX" aria-label="Close">✕</button><small>UPDATE</small><h3>What’s new</h3><ul>' +
     NEWS.items.map(([i, t, d]) => '<li><span>' + i + '</span><div><b>' + t + '</b><p>' + d + '</p></div></li>').join('') + '</ul></div>';
@@ -2416,6 +2417,8 @@ $('devPanel').addEventListener('click', e => { if (e.target === $('devPanel')) $
 $('devBomb').addEventListener('click', () => { $('devPanel').classList.add('hidden'); SPB.car = DEV.car; SPB.diff = 2; startBombSP(true); });
 $('devGo').addEventListener('click', () => {
   $('devPanel').classList.add('hidden'); if (NET.role) netLeave(true);
+  hrLeave(); drLeave(); podClear(); showAgain(''); // leave whatever ran last (Bomb Run, Hide & Run, Delivery) before the dev wave starts
+  LOCAL_TEAM = false; DEV.bombRun = false; BOMB.round = 0; BOMB.st = 'off'; document.body.classList.remove('vs'); $('clubAwardBox').innerHTML = ''; $('card').classList.remove('over', 'teamRes', 'spBomb');
   devRun = true; document.body.classList.add('dev'); gameMode = 'waves'; daily = null;
   if (DEV.mod) { gameMode = 'daily'; daily = makeDaily(torontoDay()); daily.mod = MODS.find(m => m.id === DEV.mod); daily.arena = Math.floor((DEV.wave - 1) / 2) % ARENAS.length; }
   pname = ($('pname').value || '').trim().slice(0, 14) || 'Player';
@@ -3105,7 +3108,7 @@ function startBombSP(dev) {
 }
 function bombSpOver(quit) { try { bombSpOverInner(quit); } catch (e) { resultsFailSafe(e); } }
 function bombSpOverInner(quit) {
-  state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('vs');
+  state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('vs'); document.body.classList.add('modeDone');
   const r = teamPayload('versus'), w = r.vs.winner, me = r.players.find(p => p[5] === PID), myT = me ? me[6] : 0;
   const h1 = $('overlay').querySelector('#card h1');
   h1.innerHTML = quit ? 'MATCH <span>ABANDONED</span>' : w < 0 ? "IT'S A <span>DRAW</span>" : w === myT ? 'YOUR TEAM <span style="color:' + TEAM_COL[w] + '">WINS!</span>' : '<span style="color:' + TEAM_COL[w] + '">' + TEAM_NAME[w] + '</span> TEAM WINS';
@@ -3954,7 +3957,7 @@ $('pmMenu').addEventListener('click', goMenu);
 function pmHapUi() { $('pmHap').textContent = '📳 VIBRATION: ' + (HAP.on ? 'ON' : 'OFF'); $('pmHap').classList.toggle('off', !HAP.on); }
 $('pmHap').addEventListener('click', () => { HAP.on = !HAP.on; lsSet('scrapArenaHaptics', HAP.on ? 1 : 0); pmHapUi(); if (HAP.on) { HAP.last = 0; hap('hit'); } });
 pmHapUi();
-setInterval(() => document.body.classList.toggle('playing', state === 'play'), 250);
+setInterval(() => { document.body.classList.toggle('playing', state === 'play'); if (state === 'play') document.body.classList.remove('modeDone'); }, 250); // modeDone hides the Waves HUD behind another mode's results
 addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !paused) setPause(true); });
 // if building a results screen ever throws, still land on a usable screen instead of a frozen game
 function resultsFailSafe(e) {
@@ -5762,12 +5765,12 @@ function hrResultsHtml(rows) {
     (HR.solo && me ? '<p class="hrBest">Your best: <b>' + HR.best.toFixed(1) + ' s</b></p>' : '');
 }
 function hrOver(quit) {
-  state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('hr', 'hrHider'); VIEW_K = 1; resize();
+  state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('hr', 'hrHider'); document.body.classList.add('modeDone'); VIEW_K = 1; resize();
   const rows = hrStandings(), me = rows.find(x => x.pid === PID), win = me && me.rank === 1 && rows.length > 1;
   const h1 = $('overlay').querySelector('#card h1');
   h1.innerHTML = quit ? 'ROUND <span>ABANDONED</span>' : HR.solo ? (me && me.r && !me.r.caught ? 'YOU <span>ESCAPED</span>' : 'YOU WERE <span>CAUGHT</span>') : win ? 'YOU <span>WIN</span>' : 'HIDE &amp; <span>RUN</span>';
   $('final').innerHTML = quit ? '' : hrResultsHtml(rows) + hrCCLine();
-  $('card').classList.add('over'); $('card').classList.remove('teamRes', 'spBomb'); $('banner').classList.remove('show'); netResUi(false);
+  $('card').classList.add('over', 'noBoard'); $('card').classList.remove('teamRes', 'spBomb'); $('banner').classList.remove('show'); netResUi(false);
   showAgain('hide', '👀 Hide & Run · ' + HR.bots + ' seeker' + (HR.bots > 1 ? 's' : '') + ' · same car');
   $('overlay').classList.remove('hidden'); $('hrHud').classList.add('hidden'); renderHub();
 }
@@ -5804,7 +5807,7 @@ async function startHideSP() {
   state = 'play'; $('overlay').classList.add('hidden'); document.body.classList.add('hr'); $('hrHud').classList.remove('hidden');
   hrStartRound(); updateHud();
 }
-function hrLeave() { document.body.classList.remove('hr', 'hrHider'); VIEW_K = 1; resize(); $('hrHud').classList.add('hidden'); $('hrCover').classList.add('hidden'); HR.phase = 'idle'; }
+function hrLeave() { document.body.classList.remove('hr', 'hrHider', 'modeDone'); VIEW_K = 1; resize(); $('hrHud').classList.add('hidden'); $('hrCover').classList.add('hidden'); HR.phase = 'idle'; }
 
 /* ================= HUD: timer, role, clue, minimap, seeker blackout ================= */
 let hrMiniT = 0;
@@ -6299,11 +6302,11 @@ function drSettle(why) { // pay for deliveries and new stars, charge for what's 
     DR.top = Math.max(DR.top, L + 1); lsSet('scrapArenaDeliveryTop', DR.top); }
   DR.sel = L; lsSet('scrapArenaDeliveryRetry', DR.sel);          // Retry replays this level; Next goes on
   DR.res = { why, level: L, done, time: DR.final, best: spec.best, stars, prevStars: prev[0], newStars, starGP, pb, prevBest: prev[1], pk: DR.done, n: DR.pk.length, cancel: DR.cancelled ? DR.cancelled.sym + (DR.pk.indexOf(DR.cancelled) + 1) : '', earn, missing, bill, charge, old, bank: GAR.gp, kits: DR.kits, fines: DR.fines, busts: DR.busts, peds: DR.peds };
-  const res = DR.res; setTimeout(() => { if (DR.res === res && drOn()) drOver(); }, why === 'wreck' ? 1400 : done || why === 'cancel' ? 1900 : 700);   // a newer run cancels it
+  const res = DR.res; setTimeout(() => { if (DR.res === res && drOn() && state === 'play') drOver(); }, why === 'wreck' ? 1400 : done || why === 'cancel' ? 1900 : 700);   // a newer run cancels it
 }
 function drOver() {
   if (DR.phase === 'done') DR.phase = 'over';
-  state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('dr'); VIEW_K = 1; resize(); $('drHud').classList.add('hidden');
+  state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('dr'); document.body.classList.add('modeDone'); VIEW_K = 1; resize(); $('drHud').classList.add('hidden');
   const r = DR.res; if (!r) return;
   $('overlay').querySelector('#card h1').innerHTML = r.why === 'wreck' ? 'CAR <span>WRECKED</span>' : r.why === 'cancel' ? 'ORDER <span>CANCELLED</span>' : r.done ? (r.stars ? 'LEVEL ' + r.level + ' <span>DONE</span>' : 'DELIVERED <span>LATE</span>') : 'SHIFT <span>OVER</span>';
   const row = (k, v, cls) => '<div class="drRow' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b></div>';
@@ -6316,11 +6319,11 @@ function drOver() {
     row('Packages delivered', r.pk + ' · +' + (r.earn - r.starGP) + ' GP', 'plus') + (r.starGP ? row('New stars', '+' + r.newStars + ' ★ · +' + r.starGP + ' GP', 'plus') : '') + (r.kits ? row('Repair kits picked up', r.kits) : '') +
     (r.missing ? row('Repairs at the depot', r.missing + ' part' + (r.missing === 1 ? '' : 's') + ' · −' + r.charge + ' GP' + (r.charge < r.bill ? ' <small>(capped at ' + (r.old + r.earn) + ')</small>' : ''), 'minus') : '') +
     row('🔩 Garage Points', r.old + ' → <b>' + r.bank + '</b>', 'bank') + '</div>';
-  $('card').classList.add('over'); $('card').classList.remove('teamRes', 'spBomb'); $('banner').classList.remove('show'); netResUi(false);
+  $('card').classList.add('over', 'noBoard'); $('card').classList.remove('teamRes', 'spBomb'); $('banner').classList.remove('show'); netResUi(false);
   showAgain('delivery', 'Delivery · level ' + r.level);
   $('overlay').classList.remove('hidden'); renderHub();
 }
-function drLeave() { document.body.classList.remove('dr'); $('drHud').classList.add('hidden'); if (typeof drHazStop === 'function') drHazStop(); if (DR.phase !== 'over') DR.phase = 'idle'; if (drOn()) { VIEW_K = 1; resize(); } }
+function drLeave() { document.body.classList.remove('dr', 'modeDone'); $('drHud').classList.add('hidden'); if (typeof drHazStop === 'function') drHazStop(); if (DR.phase !== 'over') DR.phase = 'idle'; if (drOn()) { VIEW_K = 1; resize(); } }
 
 /* ---------- traffic: follows the roads; most just honk, a few bite back ---------- */
 const DR_ROAD = { adj: null, sig: null };
@@ -6752,7 +6755,7 @@ function renderHubTiles() {
 }
 function renderHubTicker() {
   const ev = clubEvent(), D = todayDaily(), cl = myClubId(), yt = dailyMeta && dailyMeta.yesterday, i = '<i>◆</i>';
-  const bits = ['<b>NEW</b> 📦 Delivery Run: <b>levels</b> that ramp up slowly, and you can restart from the level you reached', '💣 Bomb Run is now played in <b>rounds</b>: one life each, plant or wreck their team, first to 3', '🏁 Club event: <b>' + ev.icon + ' ' + ev.name + '</b> · ' + ev.desc.toLowerCase() + ' · ends in ' + fmtLeft(weekEndsIn()),
+  const bits = ['<b>NEW</b> 📦 Delivery Run is a <b>time trial</b>: beat the Dart\'s time for stars, before the customers give up', '💣 Bomb Run is now played in <b>rounds</b>: one life each, plant or wreck their team, first to 3', '🏁 Club event: <b>' + ev.icon + ' ' + ev.name + '</b> · ' + ev.desc.toLowerCase() + ' · ends in ' + fmtLeft(weekEndsIn()),
     '📅 Today: <b>' + ico('daily', D.mod) + ' ' + D.mod.name + '</b> in the ' + CAR_BY_ID[D.car].name, '🚗 Unlocked cars now come with <b>signature perks</b>',
     cl ? CLUB_BY[cl].name + ': <b>' + weekPts().toLocaleString() + '</b> pts from you this week' : 'Join a <b>motor club</b>: tap the ＋ badge up top',
     yt && yt.name ? 'Yesterday\'s daily winner: <b>' + esc(yt.name) + '</b> (' + yt.score + ')' : '', best ? 'Your best: <b>' + best.toLocaleString() + '</b>' : ''].filter(Boolean);
@@ -6766,6 +6769,7 @@ function syncHub() {
 }
 function syncHub2() {
   const at = !$('overlay').classList.contains('hidden') && !$('card').classList.contains('over');
+  if (!$('card').classList.contains('over') && $('card').classList.contains('noBoard')) $('card').classList.remove('noBoard'); // Delivery / Hide & Run results hide the Waves board; nothing else does
   const was = document.body.classList.contains('atHub'); document.body.classList.toggle('atHub', at);
   if (at && ($('card').classList.contains('teamRes') || $('card').classList.contains('spBomb'))) $('card').classList.remove('teamRes', 'spBomb'); // only touch the class when needed: this runs from a class observer
   if (at && !was) { if ($('pname').parentNode !== $('pnameSlot')) $('pnameSlot').appendChild($('pname')); renderHub(); clubLoad(); }

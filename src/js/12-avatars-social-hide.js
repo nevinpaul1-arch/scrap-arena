@@ -619,7 +619,7 @@ function hrResultsHtml(rows) {
     (HR.solo && me ? '<p class="hrBest">Your best: <b>' + HR.best.toFixed(1) + ' s</b></p>' : '');
 }
 function hrOver(quit) {
-  state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('hr', 'hrHider'); VIEW_K = 1; resize();
+  state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('hr', 'hrHider'); document.body.classList.add('modeDone'); VIEW_K = 1; resize();
   const rows = hrStandings(), me = rows.find(x => x.pid === PID), win = me && me.rank === 1 && rows.length > 1;
   const h1 = $('overlay').querySelector('#card h1');
   h1.innerHTML = quit ? 'ROUND <span>ABANDONED</span>' : HR.solo ? (me && me.r && !me.r.caught ? 'YOU <span>ESCAPED</span>' : 'YOU WERE <span>CAUGHT</span>') : win ? 'YOU <span>WIN</span>' : 'HIDE &amp; <span>RUN</span>';
@@ -661,7 +661,7 @@ async function startHideSP() {
   state = 'play'; $('overlay').classList.add('hidden'); document.body.classList.add('hr'); $('hrHud').classList.remove('hidden');
   hrStartRound(); updateHud();
 }
-function hrLeave() { document.body.classList.remove('hr', 'hrHider'); VIEW_K = 1; resize(); $('hrHud').classList.add('hidden'); $('hrCover').classList.add('hidden'); HR.phase = 'idle'; }
+function hrLeave() { document.body.classList.remove('hr', 'hrHider', 'modeDone'); VIEW_K = 1; resize(); $('hrHud').classList.add('hidden'); $('hrCover').classList.add('hidden'); HR.phase = 'idle'; }
 
 /* ================= HUD: timer, role, clue, minimap, seeker blackout ================= */
 let hrMiniT = 0;
@@ -1160,7 +1160,7 @@ function drSettle(why) { // pay for deliveries and new stars, charge for what's 
 }
 function drOver() {
   if (DR.phase === 'done') DR.phase = 'over';
-  state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('dr'); document.body.classList.add('drDone'); VIEW_K = 1; resize(); $('drHud').classList.add('hidden');
+  state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('dr'); document.body.classList.add('modeDone'); VIEW_K = 1; resize(); $('drHud').classList.add('hidden');
   const r = DR.res; if (!r) return;
   $('overlay').querySelector('#card h1').innerHTML = r.why === 'wreck' ? 'CAR <span>WRECKED</span>' : r.why === 'cancel' ? 'ORDER <span>CANCELLED</span>' : r.done ? (r.stars ? 'LEVEL ' + r.level + ' <span>DONE</span>' : 'DELIVERED <span>LATE</span>') : 'SHIFT <span>OVER</span>';
   const row = (k, v, cls) => '<div class="drRow' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b></div>';
@@ -1177,5 +1177,5 @@ function drOver() {
   showAgain('delivery', 'Delivery · level ' + r.level);
   $('overlay').classList.remove('hidden'); renderHub();
 }
-function drLeave() { document.body.classList.remove('dr', 'drDone'); $('drHud').classList.add('hidden'); if (typeof drHazStop === 'function') drHazStop(); if (DR.phase !== 'over') DR.phase = 'idle'; if (drOn()) { VIEW_K = 1; resize(); } }
+function drLeave() { document.body.classList.remove('dr', 'modeDone'); $('drHud').classList.add('hidden'); if (typeof drHazStop === 'function') drHazStop(); if (DR.phase !== 'over') DR.phase = 'idle'; if (drOn()) { VIEW_K = 1; resize(); } }
 
