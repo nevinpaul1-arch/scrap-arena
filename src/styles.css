@@ -909,3 +909,5 @@ body.playing #hud .stats{max-width:calc(50vw - 64px - env(safe-area-inset-left,0
 @media (max-width:1000px){#hubStats .lf{display:none}#hubStats .ls{display:inline}.topBtns button span{display:none}}
 /* portrait window: one column again (the slim mode list's three-column rule was overriding it), no sideways scroll */
 @media (orientation:portrait){.hubMain{grid-template-columns:minmax(0,1fr)!important}.modes{display:grid!important}.modes .tile{flex:none!important}body.atHub #overlay{overflow-x:hidden}}
+@media (orientation:portrait){.hubTop .topBtns{flex:1 1 100%;min-width:0;flex-wrap:wrap;justify-content:flex-end;row-gap:6px}}
+@media (orientation:portrait) and (max-width:560px){.topBtns .garBtn span{display:none}}
