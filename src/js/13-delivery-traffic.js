@@ -120,7 +120,7 @@ function drHud(dt) {
   const t = ph === 'done' || ph === 'over' ? DR.final || DR.clock : DR.clock, st = sp ? drStarsFor(t, sp.best) : 3;
   $('drTime').textContent = ph === 'preview' ? 'GET SET ' + Math.ceil(DR.t) : ph === 'load' ? 'LOADING' : drFmt(t);
   $('drTime').className = ph === 'drive' || ph === 'done' ? 's' + st : '';
-  const pace = $('drPace'); if (pace) { const nx = st === 3 ? sp.best + DRC.star3 : st === 2 ? sp.best + DRC.star2 : 0; const h = sp ? '<b class="s' + st + '">' + '★'.repeat(st) + '<i>' + '★'.repeat(3 - st) + '</i></b>' + (nx && ph !== 'preview' && ph !== 'load' ? '<small>' + Math.max(0, nx - t).toFixed(0) + ' s</small>' : '') : ''; if (pace._h !== h) { pace._h = h; pace.innerHTML = h; } }
+  const pace = $('drPace'); if (pace) { const nx = sp ? drGoal(sp.best, st ? st : 0) : 0; const h = sp ? '<b class="s' + st + '">' + '★'.repeat(st) + '<i>' + '★'.repeat(3 - st) + '</i></b>' + (nx && ph !== 'preview' && ph !== 'load' ? '<small>' + (st ? '' : '😡 ') + Math.max(0, nx - t).toFixed(0) + ' s</small>' : '') : ''; if (pace._h !== h) { pace._h = h; pace.innerHTML = h; } }
   $('drCash').textContent = '🔩 ' + DR.earn;
   { const live = ph === 'drive' || ph === 'done' || ph === 'over', key = ph === 'load' ? '' : DR.pk.map((p, i) => { const m = p.cancelled ? 4 : p.done ? 'd' + p.doneMood : live ? drMood(i, t) : 0; return m + (m === 3 ? Math.ceil(DR.pat.cancel - t) : ''); }).join('|');
     const el = $('drPk'); if (el._k !== key) { el._k = key; el.innerHTML = ph === 'load' ? '' : DR.pk.map((p, i) => drCustHtml(p, i, live, t)).join(''); } }

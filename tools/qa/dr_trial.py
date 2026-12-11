@@ -45,14 +45,25 @@ async def main():
         # replay level 1 slowly -> 1 star, keeps 3 stars + best time, replay pay
         await pg.click('#goAgain'); await pg.wait_for_function("__dr.DR.phase==='drive'", timeout=20000)
         check('retry plays level 1', await ev("__dr.DR.wave")==1)
-        await drop(0); await drop(1, extra=30)
+        await drop(0); x=await ev('(__dr.drStarsFor ? 0 : 0) + (__dr.DR.spec.best*1.75+1) - __dr.DR.clock'); await drop(1, extra=x)
         await pg.wait_for_function("__dr.state==='over'", timeout=8000); await pg.wait_for_timeout(400)
         r=json.loads(await ev("JSON.stringify(__dr.DR.res)")); P(r)
         st=json.loads(await ev("localStorage.scrapArenaDeliveryStars"))['1']
         check('slow run = 1 star, record kept', r['stars']==1 and st[0]==3 and st[1]<20 and r['newStars']==0)
+        pat=await ev("__dr.DR.pat"); P('targets', pat)
+        check('star targets are 1.5x / 1.75x / 2x, cancel 2.5x', all(abs(pat[k]-r['best']*m)<.11 for k,m in (('t3',1.5),('t2',1.75),('t1',2),('cancel',2.5))))
         check('replay pays 1 GP a drop', r['earn']==2)
+        # late: past 1 star, before cancel -> no stars, level not cleared
+        await pg.click('#goAgain'); await pg.wait_for_function("__dr.DR.phase==='drive'", timeout=20000)
+        keep=await ev("JSON.stringify([__dr.DR.stars,__dr.DR.best])"); await ev("__dr.DR.stars={}; __dr.DR.top=1; __dr.DR.best={w:0,p:0}")
+        await drop(0); x=await ev("__dr.DR.spec.best*2.2 - __dr.DR.clock"); await drop(1, extra=x)
+        await pg.wait_for_function("__dr.state==='over'", timeout=8000); await pg.wait_for_timeout(400)
+        r=json.loads(await ev("JSON.stringify(__dr.DR.res)")); P(r['stars'], r['time'], r['best'])
+        check('late finish: 0 stars, not cleared, no Next', r['stars']==0 and r['done'] and await ev("__dr.DR.top")==1 and await ev("document.getElementById('againCont').classList.contains('hidden')") and 'LATE' in await ev("document.querySelector('#card h1').textContent"))
+        await pg.screenshot(path=S+'t_late.png')
+        await ev(f"(()=>{{const k={keep}; __dr.DR.stars=k[0]; __dr.DR.best=k[1]; localStorage.scrapArenaDeliveryStars=JSON.stringify(k[0]); __dr.DR.top=2}})()")
         # next level, then wreck with damage
-        await pg.click('#againCont'); await pg.wait_for_function("__dr.DR.phase==='drive'", timeout=20000)
+        await ev("__dr.startDelivery(2)"); await pg.wait_for_function("__dr.DR.phase==='drive'", timeout=20000)
         check('next goes to level 2', await ev("__dr.DR.wave")==2)
         await ev("(()=>{const pl=__dr.player; pl.parts.hood=false; pl.parts.trunk=false; pl.lost=2; pl._key=''; pl.dead=true;})()")
         await pg.wait_for_function("__dr.state==='over'", timeout=8000); await pg.wait_for_timeout(400)

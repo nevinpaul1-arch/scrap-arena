@@ -898,3 +898,4 @@ body.phone #drPace{font-size:12px} body.phone #drPace small{font-size:10px}
 #drPk .cust.done::after{content:'✓';position:absolute;top:-7px;right:-6px;width:16px;height:16px;border-radius:50%;background:#2a9d8f;color:#fff;font:900 11px/16px system-ui,sans-serif;text-align:center}
 @keyframes custShake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-1.5px) rotate(-4deg)}75%{transform:translateX(1.5px) rotate(4deg)}}
 body.phone #drPk .cust{width:36px} body.phone #drPk .cust svg{width:27px;height:27px}
+#drTime.s0{color:#ff6b6b}

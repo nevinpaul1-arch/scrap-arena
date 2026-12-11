@@ -1104,7 +1104,7 @@ $('goBomb').addEventListener('click', () => startBombSP());
 // one tap to replay whatever just finished, same car and settings
 function showAgain(kind, sub) {
   const b = $('goAgain'); b.dataset.kind = kind || ''; b.title = sub || ''; b.textContent = kind === 'delivery' && DR.sel > 1 ? '↻ Retry level ' + DR.sel : '↻ Restart'; b.classList.toggle('hidden', !kind); $('card').classList.toggle('again', !!kind);
-  const ck = kind === 'waves' ? getCheckpoint() : null, c = $('againCont'), nx = kind === 'delivery' && DR.res && DR.res.done ? DR.res.level + 1 : 0;
+  const ck = kind === 'waves' ? getCheckpoint() : null, c = $('againCont'), nx = kind === 'delivery' && DR.res && DR.res.done && DR.res.stars ? DR.res.level + 1 : 0;
   c.dataset.dr = nx || ''; c.classList.toggle('hidden', !ck && !nx); if (ck) c.textContent = '▶ Continue · wave ' + (ck.wave + 1); else if (nx) c.textContent = '▶ Level ' + nx;
   if (kind === 'delivery' && DR.res) b.textContent = '↻ Retry level ' + DR.res.level;
 }

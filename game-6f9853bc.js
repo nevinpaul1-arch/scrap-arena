@@ -2344,7 +2344,7 @@ const DEV_BUILD = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.
 
 /* ---------- what's new: shown once per update to returning players (bump NEWS.v with each release) ---------- */
 const NEWS = { v: '2026-12-10', items: [
-  ['📦', 'Delivery is now a time trial', 'Coloured arrows point to every stop. Beat the Dart\'s ideal time for up to 3 stars. Customers wait at each stop: too slow and they cancel. Later levels add road works, pedestrians, cops and traffic jams.'],
+  ['📦', 'Delivery is now a time trial', 'Coloured arrows point to every stop. Stars for finishing within 1.5×, 1.75× and 2× the Dart\'s ideal time. Customers wait at each stop: at 2.5× they cancel. Later levels add road works, pedestrians, cops and traffic jams.'],
   ['🏭', 'Foundry District repainted', 'Hide & Run and Delivery Run get the new look: every building redone in the same style as the other maps, sharper shops, a proper pharmacy and hardware store, and cleaner scrap piles.'],
   ['⚡', 'Faster loading', 'The game now downloads in pieces and keeps them, so updates are much smaller and it starts quicker after the first visit.'],
 ] };
@@ -3983,7 +3983,7 @@ $('goBomb').addEventListener('click', () => startBombSP());
 // one tap to replay whatever just finished, same car and settings
 function showAgain(kind, sub) {
   const b = $('goAgain'); b.dataset.kind = kind || ''; b.title = sub || ''; b.textContent = kind === 'delivery' && DR.sel > 1 ? '↻ Retry level ' + DR.sel : '↻ Restart'; b.classList.toggle('hidden', !kind); $('card').classList.toggle('again', !!kind);
-  const ck = kind === 'waves' ? getCheckpoint() : null, c = $('againCont'), nx = kind === 'delivery' && DR.res && DR.res.done ? DR.res.level + 1 : 0;
+  const ck = kind === 'waves' ? getCheckpoint() : null, c = $('againCont'), nx = kind === 'delivery' && DR.res && DR.res.done && DR.res.stars ? DR.res.level + 1 : 0;
   c.dataset.dr = nx || ''; c.classList.toggle('hidden', !ck && !nx); if (ck) c.textContent = '▶ Continue · wave ' + (ck.wave + 1); else if (nx) c.textContent = '▶ Level ' + nx;
   if (kind === 'delivery' && DR.res) b.textContent = '↻ Retry level ' + DR.res.level;
 }
@@ -6014,7 +6014,8 @@ function hrNev() {}
 /* ================= Delivery Run: a time trial across the Foundry District ================= */
 // all the tuning in one place
 const DRC = { stop: .8, pay: 5, payRepeat: 1, starPay: 5, partCost: 2, loadT: 1.1, retal: .3,
-  kitEvery: [18, 30], kitMax: 2, tune: { accel: 500, maxSpeed: 300, turnRate: 2.7, nitro: .5 }, bench: 'dart', star3: 8, star2: 13, patMin: 12, patK: .3, angryT: 8, pedFine: 3, bustHold: 2.5,
+  kitEvery: [18, 30], kitMax: 2, tune: { accel: 500, maxSpeed: 300, turnRate: 2.7, nitro: .5 }, bench: 'dart', stars: [0, 2, 1.75, 1.5], cancelAt: 2.5,   // star targets and the cancel point, as multiples of the Dart's ideal time
+  pedFine: 3, bustHold: 2.5,
   benchK: 1, benchAdd: 0, uTurn: 1.6, stopSlack: .5 };   // calibration of the Dart's ideal time (set from autopilot runs)
 // fixed addresses: building, curb or bay to stop in (zone), road layer of that zone, rooftop sign
 const DR_ADDR = [
@@ -6061,7 +6062,8 @@ const DR = { paid: lsGet('scrapArenaDeliveryPaid', {}), runPaid: {}, phase: 'idl
 const drOn = () => gameMode === 'delivery';
 const zc = z => [(z[0] + z[2]) / 2, (z[1] + z[3]) / 2];
 const drFmt = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
-const drStarsFor = (t, best) => t <= best + DRC.star3 ? 3 : t <= best + DRC.star2 ? 2 : 1;
+const drGoal = (best, n) => Math.round(best * (n ? DRC.stars[n] : DRC.cancelAt) * 10) / 10;   // time for n stars (n = 0: customers cancel)
+const drStarsFor = (t, best) => t <= drGoal(best, 3) ? 3 : t <= drGoal(best, 2) ? 2 : t <= drGoal(best, 1) ? 1 : 0;
 const drStarStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 function drRng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function drShuffle(a, rnd) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -6216,7 +6218,7 @@ async function startDelivery(level) {
   if (typeof drHazSpawn === 'function') drHazSpawn(spec);   // jams, cops, pedestrians
   Object.assign(DR, { runPaid: {}, phase: 'load', t: DRC.loadT, wave: L, start: L, spec, pk: [], done: 0, earn: 0, kits: 0, stopT: 0, latched: null, kitT: 14, kitsOn: [], clock: 0, final: 0, fines: 0, busts: 0, peds: 0, end: '', res: null, pat: null, cancelled: null });
   state = 'play'; $('overlay').classList.add('hidden'); document.body.classList.add('dr'); $('drHud').classList.remove('hidden');
-  snapCamera(); clearSkids(); banner('DELIVERY · LEVEL ' + L, '★★★ under ' + drFmt(spec.best + DRC.star3) + ' · ★★ under ' + drFmt(spec.best + DRC.star2), 1500); updateHud();
+  snapCamera(); clearSkids(); banner('DELIVERY · LEVEL ' + L, '★★★ ' + drFmt(drGoal(spec.best, 3)) + ' · ★★ ' + drFmt(drGoal(spec.best, 2)) + ' · ★ ' + drFmt(drGoal(spec.best, 1)), 1500); updateHud();
 }
 function drLoad() { // the whole batch at once
   const spec = DR.spec, lv = spec.lv, syms = drShuffle(DR_SYM, drRng(spec.L * 31 + 7));
@@ -6238,7 +6240,7 @@ function drFitZoom() { // zoom and aim so every stop's pin, label and ring sits 
 }
 function drTick(dt) {
   if (DR.phase === 'load') { DR.t -= dt; if (DR.t <= 0) drLoad(); return; }
-  if (DR.phase === 'preview') { DR.t -= dt; if (DR.t <= 0) { DR.phase = 'drive'; DR.clock = 0; VIEW_K = 1; resize(); banner('GO!', DR.pk.length + ' drop-offs · ★★★ under ' + drFmt(DR.spec.best + DRC.star3), 1000); beep(660, .15); } return; }
+  if (DR.phase === 'preview') { DR.t -= dt; if (DR.t <= 0) { DR.phase = 'drive'; DR.clock = 0; VIEW_K = 1; resize(); banner('GO!', DR.pk.length + ' drop-offs · ★★★ under ' + drFmt(drGoal(DR.spec.best, 3)), 1000); beep(660, .15); } return; }
   if (player && player.dead && DR.phase !== 'over' && DR.phase !== 'done') { drSettle('wreck'); return; }
   if (typeof drHazTick === 'function' && DR.phase === 'drive') drHazTick(dt);
   // repair kits: an occasional detour that trades time for a part
@@ -6248,8 +6250,8 @@ function drTick(dt) {
   if (DR.phase === 'drive') { DR.clock += dt; drStops(dt); if (DR.phase === 'drive') drCustTick(); }
 }
 // customers wait at each stop: happy inside the 3-star time, then fed up, then they cancel and the round is lost
-function drPatience(spec) { const b = spec.best; return { t3: b + DRC.star3, t2: b + DRC.star2, cancel: Math.round((b + DRC.star2 + Math.max(DRC.patMin, b * DRC.patK)) * 10) / 10 }; }
-function drMood(i, t) { const P = DR.pat; if (!P) return 0; const d = i * .5; return t >= P.cancel ? 4 : t >= P.cancel - DRC.angryT ? 3 : t >= P.t2 + d ? 2 : t >= P.t3 + d ? 1 : 0; }
+function drPatience(spec) { const b = spec.best; return { t3: drGoal(b, 3), t2: drGoal(b, 2), t1: drGoal(b, 1), cancel: drGoal(b, 0) }; }
+function drMood(i, t) { const P = DR.pat; if (!P) return 0; const d = i * .5; return t >= P.cancel ? 4 : t >= P.t1 ? 3 : t >= P.t2 + d ? 2 : t >= P.t3 + d ? 1 : 0; }   // angry = past the last star, counting down to cancel
 function drCustTick() {
   DR.pk.forEach((p, i) => { if (p.done || DR.phase !== 'drive') return; const m = drMood(i, DR.clock);
     if (m !== p.mood) { if (m === 3) { beep(300, .14); hap('alert'); } else if (m === 2) beep(420, .08); p.mood = m; }
@@ -6274,7 +6276,7 @@ function drStops(dt) {
   addText(c.x, c.y - 44, p.sym + '  +' + gp + ' GP · ' + drFmt(DR.clock), p.col); ring(c.x, c.y, 50, p.col, .4, 5); SFX.combo && SFX.combo(3); beep(990, .07); hap('bump');
   if (DR.pk.every(q => q.done)) { // last drop-off stops the clock
     DR.phase = 'done'; DR.final = DR.clock; const st = drStarsFor(DR.final, DR.spec.best);
-    banner(drStarStr(st) + '  ' + drFmt(DR.final), st === 3 ? 'Perfect run!' : st === 2 ? '3 stars at ' + drFmt(DR.spec.best + DRC.star3) : '2 stars at ' + drFmt(DR.spec.best + DRC.star2), 1800); SFX.win && SFX.win();
+    banner((st ? drStarStr(st) : 'LATE') + '  ' + drFmt(DR.final), st === 3 ? 'Perfect run!' : (st + 1) + ' star' + (st ? 's' : '') + ' at ' + drFmt(drGoal(DR.spec.best, st + 1)), 1800); SFX.win && SFX.win();
     drSettle('done');
   }
 }
@@ -6291,7 +6293,8 @@ function drSettle(why) { // pay for deliveries and new stars, charge for what's 
   GAR.gp = avail - charge; garSave(); try { renderHubGarage(); } catch (e) {}                      // one currency: delivery pays into Garage Points
   for (const k in DR.runPaid) DR.paid[k] = (DR.paid[k] | 0) + DR.runPaid[k]; DR.runPaid = {}; lsSet('scrapArenaDeliveryPaid', DR.paid);
   const pb = done && (!prev[1] || DR.final < prev[1]);
-  if (done) { DR.stars[L] = [Math.max(prev[0], stars), pb ? Math.round(DR.final * 10) / 10 : prev[1]]; lsSet('scrapArenaDeliveryStars', DR.stars);
+  if (done) { DR.stars[L] = [Math.max(prev[0], stars), pb ? Math.round(DR.final * 10) / 10 : prev[1]]; lsSet('scrapArenaDeliveryStars', DR.stars); }
+  if (done && stars) {   // at least 1 star clears the level
     if (L > DR.best.w || (L === DR.best.w && DR.done > DR.best.p)) { DR.best = { w: Math.max(L, DR.best.w), p: DR.done }; lsSet('scrapArenaDeliveryBest', DR.best); }
     DR.top = Math.max(DR.top, L + 1); lsSet('scrapArenaDeliveryTop', DR.top); }
   DR.sel = L; lsSet('scrapArenaDeliveryRetry', DR.sel);          // Retry replays this level; Next goes on
@@ -6302,11 +6305,11 @@ function drOver() {
   if (DR.phase === 'done') DR.phase = 'over';
   state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('dr'); VIEW_K = 1; resize(); $('drHud').classList.add('hidden');
   const r = DR.res; if (!r) return;
-  $('overlay').querySelector('#card h1').innerHTML = r.why === 'wreck' ? 'CAR <span>WRECKED</span>' : r.why === 'cancel' ? 'ORDER <span>CANCELLED</span>' : r.done ? 'LEVEL ' + r.level + ' <span>DONE</span>' : 'SHIFT <span>OVER</span>';
+  $('overlay').querySelector('#card h1').innerHTML = r.why === 'wreck' ? 'CAR <span>WRECKED</span>' : r.why === 'cancel' ? 'ORDER <span>CANCELLED</span>' : r.done ? (r.stars ? 'LEVEL ' + r.level + ' <span>DONE</span>' : 'DELIVERED <span>LATE</span>') : 'SHIFT <span>OVER</span>';
   const row = (k, v, cls) => '<div class="drRow' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b></div>';
   const head = r.done ? '<div class="drStars">' + [1, 2, 3].map(i => '<i class="' + (i <= r.stars ? 'on' : '') + '" style="animation-delay:' + (i * .18) + 's">★</i>').join('') + '</div>' +
-    '<div class="drTimeBig">' + drFmt(r.time) + (r.pb ? ' <em>' + (r.prevBest ? 'NEW BEST' : 'FIRST CLEAR') + '</em>' : '') + '</div>' +
-    '<div class="drTargets"><span class="' + (r.stars >= 3 ? 'got' : '') + '">★★★ ' + drFmt(r.best + DRC.star3) + '</span><span class="' + (r.stars >= 2 ? 'got' : '') + '">★★ ' + drFmt(r.best + DRC.star2) + '</span><span>Dart ideal ' + drFmt(r.best) + '</span></div>'
+    '<div class="drTimeBig">' + drFmt(r.time) + (r.pb && r.stars ? ' <em>' + (r.prevBest ? 'NEW BEST' : 'FIRST CLEAR') + '</em>' : '') + '</div>' +
+    '<div class="drTargets">' + [3, 2, 1].map(n => '<span class="' + (r.stars >= n ? 'got' : '') + '">' + '★'.repeat(n) + ' ' + drFmt(drGoal(r.best, n)) + '</span>').join('') + '<span>Dart ' + drFmt(r.best) + '</span></div>' + (r.stars ? '' : '<div class="drTimeBig dim" style="font-size:13px">Beat ' + drFmt(drGoal(r.best, 1)) + ' for 1 star to unlock level ' + (r.level + 1) + '</div>')
     : '<div class="drTimeBig dim">' + (r.why === 'cancel' ? '😡 Customer ' + r.cancel + ' gave up · ' : '') + r.pk + ' of ' + r.n + ' delivered</div>';
   $('final').innerHTML = head + '<div class="drRes">' +
     (r.fines ? row('Penalties', (r.peds ? r.peds + ' pedestrian' + (r.peds === 1 ? '' : 's') : '') + (r.peds && r.busts ? ' · ' : '') + (r.busts ? r.busts + ' pulled over' : '') + ' · +' + r.fines.toFixed(1) + ' s', 'minus') : '') +
@@ -6441,7 +6444,7 @@ function drHud(dt) {
   const t = ph === 'done' || ph === 'over' ? DR.final || DR.clock : DR.clock, st = sp ? drStarsFor(t, sp.best) : 3;
   $('drTime').textContent = ph === 'preview' ? 'GET SET ' + Math.ceil(DR.t) : ph === 'load' ? 'LOADING' : drFmt(t);
   $('drTime').className = ph === 'drive' || ph === 'done' ? 's' + st : '';
-  const pace = $('drPace'); if (pace) { const nx = st === 3 ? sp.best + DRC.star3 : st === 2 ? sp.best + DRC.star2 : 0; const h = sp ? '<b class="s' + st + '">' + '★'.repeat(st) + '<i>' + '★'.repeat(3 - st) + '</i></b>' + (nx && ph !== 'preview' && ph !== 'load' ? '<small>' + Math.max(0, nx - t).toFixed(0) + ' s</small>' : '') : ''; if (pace._h !== h) { pace._h = h; pace.innerHTML = h; } }
+  const pace = $('drPace'); if (pace) { const nx = sp ? drGoal(sp.best, st ? st : 0) : 0; const h = sp ? '<b class="s' + st + '">' + '★'.repeat(st) + '<i>' + '★'.repeat(3 - st) + '</i></b>' + (nx && ph !== 'preview' && ph !== 'load' ? '<small>' + (st ? '' : '😡 ') + Math.max(0, nx - t).toFixed(0) + ' s</small>' : '') : ''; if (pace._h !== h) { pace._h = h; pace.innerHTML = h; } }
   $('drCash').textContent = '🔩 ' + DR.earn;
   { const live = ph === 'drive' || ph === 'done' || ph === 'over', key = ph === 'load' ? '' : DR.pk.map((p, i) => { const m = p.cancelled ? 4 : p.done ? 'd' + p.doneMood : live ? drMood(i, t) : 0; return m + (m === 3 ? Math.ceil(DR.pat.cancel - t) : ''); }).join('|');
     const el = $('drPk'); if (el._k !== key) { el._k = key; el.innerHTML = ph === 'load' ? '' : DR.pk.map((p, i) => drCustHtml(p, i, live, t)).join(''); } }

@@ -14,7 +14,7 @@ async def main():
         # deliver the first one quickly, then move the clock through the moods
         z=await ev("__dr.DR.pk[0].a.zone"); lay=await ev("__dr.DR.pk[0].a.lay||'g'"); await ev(f"Object.assign(__dr.player,{{x:{(z[0]+z[2])/2},y:{(z[1]+z[3])/2},vx:0,vy:0,lay:'{lay}'}})"); await pg.wait_for_timeout(1300)
         await ev("Object.assign(__dr.player,{x:1375,y:1290,vx:0,vy:0,lay:'g'})"); P("fines", await ev("__dr.DR.fines"))
-        for name,t in [('happy',pat['t3']-2),('ok',pat['t2']-.5),('annoyed',pat['cancel']-10),('angry',pat['cancel']-4)]:
+        for name,t in [('happy',pat['t3']-2),('ok',pat['t2']-.5),('annoyed',(pat['t2']+pat['t1'])/2),('angry',pat['cancel']-4)]:
             await ev(f"__dr.DR.clock={t}"); await pg.wait_for_timeout(350)
             await pg.screenshot(path=S+f'c_{name}.png', clip={'x':0,'y':0,'width':844,'height':120})
             P(name, await ev("[...document.querySelectorAll('#drPk .cust')].map(e=>e.className.replace('cust ','')).join(' ')"))
