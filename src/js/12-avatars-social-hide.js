@@ -624,7 +624,7 @@ function hrOver(quit) {
   const h1 = $('overlay').querySelector('#card h1');
   h1.innerHTML = quit ? 'ROUND <span>ABANDONED</span>' : HR.solo ? (me && me.r && !me.r.caught ? 'YOU <span>ESCAPED</span>' : 'YOU WERE <span>CAUGHT</span>') : win ? 'YOU <span>WIN</span>' : 'HIDE &amp; <span>RUN</span>';
   $('final').innerHTML = quit ? '' : hrResultsHtml(rows) + hrCCLine();
-  $('card').classList.add('over'); $('card').classList.remove('teamRes', 'spBomb'); $('banner').classList.remove('show'); netResUi(false);
+  $('card').classList.add('over', 'noBoard'); $('card').classList.remove('teamRes', 'spBomb'); $('banner').classList.remove('show'); netResUi(false);
   showAgain('hide', '👀 Hide & Run · ' + HR.bots + ' seeker' + (HR.bots > 1 ? 's' : '') + ' · same car');
   $('overlay').classList.remove('hidden'); $('hrHud').classList.add('hidden'); renderHub();
 }
@@ -1156,11 +1156,11 @@ function drSettle(why) { // pay for deliveries and new stars, charge for what's 
     DR.top = Math.max(DR.top, L + 1); lsSet('scrapArenaDeliveryTop', DR.top); }
   DR.sel = L; lsSet('scrapArenaDeliveryRetry', DR.sel);          // Retry replays this level; Next goes on
   DR.res = { why, level: L, done, time: DR.final, best: spec.best, stars, prevStars: prev[0], newStars, starGP, pb, prevBest: prev[1], pk: DR.done, n: DR.pk.length, cancel: DR.cancelled ? DR.cancelled.sym + (DR.pk.indexOf(DR.cancelled) + 1) : '', earn, missing, bill, charge, old, bank: GAR.gp, kits: DR.kits, fines: DR.fines, busts: DR.busts, peds: DR.peds };
-  const res = DR.res; setTimeout(() => { if (DR.res === res && drOn()) drOver(); }, why === 'wreck' ? 1400 : done || why === 'cancel' ? 1900 : 700);   // a newer run cancels it
+  const res = DR.res; setTimeout(() => { if (DR.res === res && drOn() && state === 'play') drOver(); }, why === 'wreck' ? 1400 : done || why === 'cancel' ? 1900 : 700);   // a newer run cancels it
 }
 function drOver() {
   if (DR.phase === 'done') DR.phase = 'over';
-  state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('dr'); VIEW_K = 1; resize(); $('drHud').classList.add('hidden');
+  state = 'over'; paused = false; $('pauseMenu').classList.add('hidden'); document.body.classList.remove('dr'); document.body.classList.add('drDone'); VIEW_K = 1; resize(); $('drHud').classList.add('hidden');
   const r = DR.res; if (!r) return;
   $('overlay').querySelector('#card h1').innerHTML = r.why === 'wreck' ? 'CAR <span>WRECKED</span>' : r.why === 'cancel' ? 'ORDER <span>CANCELLED</span>' : r.done ? (r.stars ? 'LEVEL ' + r.level + ' <span>DONE</span>' : 'DELIVERED <span>LATE</span>') : 'SHIFT <span>OVER</span>';
   const row = (k, v, cls) => '<div class="drRow' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b></div>';
@@ -1173,9 +1173,9 @@ function drOver() {
     row('Packages delivered', r.pk + ' · +' + (r.earn - r.starGP) + ' GP', 'plus') + (r.starGP ? row('New stars', '+' + r.newStars + ' ★ · +' + r.starGP + ' GP', 'plus') : '') + (r.kits ? row('Repair kits picked up', r.kits) : '') +
     (r.missing ? row('Repairs at the depot', r.missing + ' part' + (r.missing === 1 ? '' : 's') + ' · −' + r.charge + ' GP' + (r.charge < r.bill ? ' <small>(capped at ' + (r.old + r.earn) + ')</small>' : ''), 'minus') : '') +
     row('🔩 Garage Points', r.old + ' → <b>' + r.bank + '</b>', 'bank') + '</div>';
-  $('card').classList.add('over'); $('card').classList.remove('teamRes', 'spBomb'); $('banner').classList.remove('show'); netResUi(false);
+  $('card').classList.add('over', 'noBoard'); $('card').classList.remove('teamRes', 'spBomb'); $('banner').classList.remove('show'); netResUi(false);
   showAgain('delivery', 'Delivery · level ' + r.level);
   $('overlay').classList.remove('hidden'); renderHub();
 }
-function drLeave() { document.body.classList.remove('dr'); $('drHud').classList.add('hidden'); if (typeof drHazStop === 'function') drHazStop(); if (DR.phase !== 'over') DR.phase = 'idle'; if (drOn()) { VIEW_K = 1; resize(); } }
+function drLeave() { document.body.classList.remove('dr', 'drDone'); $('drHud').classList.add('hidden'); if (typeof drHazStop === 'function') drHazStop(); if (DR.phase !== 'over') DR.phase = 'idle'; if (drOn()) { VIEW_K = 1; resize(); } }
 

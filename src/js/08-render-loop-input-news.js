@@ -243,11 +243,12 @@ const NEWS = { v: '2026-12-10', items: [
   ['🏭', 'Foundry District repainted', 'Hide & Run and Delivery Run get the new look: every building redone in the same style as the other maps, sharper shops, a proper pharmacy and hardware store, and cleaner scrap piles.'],
   ['⚡', 'Faster loading', 'The game now downloads in pieces and keeps them, so updates are much smaller and it starts quicker after the first visit.'],
 ] };
+const NEWS_KEY = DEV_BUILD ? 'scrapArenaNewsDev' : 'scrapArenaNews'; // /dev/ shares storage with the main site: separate keys so each card shows once, not every time you switch
 function showNews() {
   if (state !== 'menu' || document.getElementById('newsCard') || new URLSearchParams(location.search).get('room')) return;
-  const seen = lsGet('scrapArenaNews', ''), returning = maxWave > 1 || !!localStorage.getItem('scrapArenaName') || (GAR.gp | 0) > 0 || Object.keys(GAR.ach || {}).length > 0;
+  const seen = lsGet(NEWS_KEY, ''), returning = maxWave > 1 || !!localStorage.getItem('scrapArenaName') || (GAR.gp | 0) > 0 || Object.keys(GAR.ach || {}).length > 0;
   if (seen === NEWS.v) return;
-  lsSet('scrapArenaNews', NEWS.v); if (!returning) return;            // brand-new players start clean; they see the next one
+  lsSet(NEWS_KEY, NEWS.v); if (!returning) return;            // brand-new players start clean; they see the next one
   const ov = document.createElement('div'); ov.id = 'newsCard';
   ov.innerHTML = '<div class="nwBox" role="dialog" aria-label="What’s new"><button class="nwX" aria-label="Close">✕</button><small>UPDATE</small><h3>What’s new</h3><ul>' +
     NEWS.items.map(([i, t, d]) => '<li><span>' + i + '</span><div><b>' + t + '</b><p>' + d + '</p></div></li>').join('') + '</ul></div>';
@@ -311,6 +312,8 @@ $('devPanel').addEventListener('click', e => { if (e.target === $('devPanel')) $
 $('devBomb').addEventListener('click', () => { $('devPanel').classList.add('hidden'); SPB.car = DEV.car; SPB.diff = 2; startBombSP(true); });
 $('devGo').addEventListener('click', () => {
   $('devPanel').classList.add('hidden'); if (NET.role) netLeave(true);
+  hrLeave(); drLeave(); podClear(); showAgain(''); // leave whatever ran last (Bomb Run, Hide & Run, Delivery) before the dev wave starts
+  LOCAL_TEAM = false; DEV.bombRun = false; BOMB.round = 0; BOMB.st = 'off'; document.body.classList.remove('vs'); $('clubAwardBox').innerHTML = ''; $('card').classList.remove('over', 'teamRes', 'spBomb');
   devRun = true; document.body.classList.add('dev'); gameMode = 'waves'; daily = null;
   if (DEV.mod) { gameMode = 'daily'; daily = makeDaily(torontoDay()); daily.mod = MODS.find(m => m.id === DEV.mod); daily.arena = Math.floor((DEV.wave - 1) / 2) % ARENAS.length; }
   pname = ($('pname').value || '').trim().slice(0, 14) || 'Player';

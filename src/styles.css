@@ -899,3 +899,13 @@ body.phone #drPace{font-size:12px} body.phone #drPace small{font-size:10px}
 @keyframes custShake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-1.5px) rotate(-4deg)}75%{transform:translateX(1.5px) rotate(4deg)}}
 body.phone #drPk .cust{width:36px} body.phone #drPk .cust svg{width:27px;height:27px}
 #drTime.s0{color:#ff6b6b}
+/* ---- fixes from the Dec 11 test (layout only) ---- */
+/* Delivery and solo Hide & Run results: no Waves leaderboard, no Waves HUD behind the card */
+#card.over.noBoard #board{display:none!important}
+body.drDone:not(.playing) #hud,body.drDone:not(.playing) .hpWrap{display:none!important}
+/* in-game stats stop short of the pause and fullscreen buttons at the top centre (they wrap instead of running under them) */
+body.playing #hud .stats{max-width:calc(50vw - 64px - env(safe-area-inset-left,0px));flex-wrap:wrap;row-gap:2px;box-sizing:border-box}
+/* small laptop / tablet windows: short stat labels and icon-only top buttons so nothing is cut off */
+@media (max-width:1000px){#hubStats .lf{display:none}#hubStats .ls{display:inline}.topBtns button span{display:none}}
+/* portrait window: one column again (the slim mode list's three-column rule was overriding it), no sideways scroll */
+@media (orientation:portrait){.hubMain{grid-template-columns:minmax(0,1fr)!important}.modes{display:grid!important}.modes .tile{flex:none!important}body.atHub #overlay{overflow-x:hidden}}

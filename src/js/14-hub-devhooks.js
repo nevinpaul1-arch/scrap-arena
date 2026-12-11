@@ -64,7 +64,7 @@ function renderHubTiles() {
 }
 function renderHubTicker() {
   const ev = clubEvent(), D = todayDaily(), cl = myClubId(), yt = dailyMeta && dailyMeta.yesterday, i = '<i>◆</i>';
-  const bits = ['<b>NEW</b> 📦 Delivery Run: <b>levels</b> that ramp up slowly, and you can restart from the level you reached', '💣 Bomb Run is now played in <b>rounds</b>: one life each, plant or wreck their team, first to 3', '🏁 Club event: <b>' + ev.icon + ' ' + ev.name + '</b> · ' + ev.desc.toLowerCase() + ' · ends in ' + fmtLeft(weekEndsIn()),
+  const bits = ['<b>NEW</b> 📦 Delivery Run is a <b>time trial</b>: beat the Dart\'s time for stars, before the customers give up', '💣 Bomb Run is now played in <b>rounds</b>: one life each, plant or wreck their team, first to 3', '🏁 Club event: <b>' + ev.icon + ' ' + ev.name + '</b> · ' + ev.desc.toLowerCase() + ' · ends in ' + fmtLeft(weekEndsIn()),
     '📅 Today: <b>' + ico('daily', D.mod) + ' ' + D.mod.name + '</b> in the ' + CAR_BY_ID[D.car].name, '🚗 Unlocked cars now come with <b>signature perks</b>',
     cl ? CLUB_BY[cl].name + ': <b>' + weekPts().toLocaleString() + '</b> pts from you this week' : 'Join a <b>motor club</b>: tap the ＋ badge up top',
     yt && yt.name ? 'Yesterday\'s daily winner: <b>' + esc(yt.name) + '</b> (' + yt.score + ')' : '', best ? 'Your best: <b>' + best.toLocaleString() + '</b>' : ''].filter(Boolean);
@@ -78,6 +78,7 @@ function syncHub() {
 }
 function syncHub2() {
   const at = !$('overlay').classList.contains('hidden') && !$('card').classList.contains('over');
+  if (!$('card').classList.contains('over') && $('card').classList.contains('noBoard')) $('card').classList.remove('noBoard'); // Delivery / Hide & Run results hide the Waves board; nothing else does
   const was = document.body.classList.contains('atHub'); document.body.classList.toggle('atHub', at);
   if (at && ($('card').classList.contains('teamRes') || $('card').classList.contains('spBomb'))) $('card').classList.remove('teamRes', 'spBomb'); // only touch the class when needed: this runs from a class observer
   if (at && !was) { if ($('pname').parentNode !== $('pnameSlot')) $('pnameSlot').appendChild($('pname')); renderHub(); clubLoad(); }

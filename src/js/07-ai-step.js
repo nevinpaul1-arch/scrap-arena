@@ -314,7 +314,7 @@ function renderBoard(hi) {
   const box = el.querySelector('.rows');
   const row = (i, name, car, w, sc, me) => '<div class="row' + (me ? ' me' : '') + '"><span>' + (i + 1) + '</span><span class="n">' + esc(name) + (car ? ' · ' + esc(car) : '') + '</span><span>W' + (w | 0) + '</span><span class="s">' + (sc | 0) + '</span></div>';
   if (boardTab === 'local') {
-    box.innerHTML = scores.length ? scores.slice(0, 10).map((r, i) => row(i, String(r.name || 'Player').slice(0, 14), r.car, r.wave, r.score, i === lastLocalHi)).join('') : '<div class="msg">No runs on this device yet.</div>';
+    box.innerHTML = scores.length ? scores.slice(0, 10).map((r, i) => row(i, String(r.name || 'Player').slice(0, 14), r.car, r.wave, r.score, i === lastLocalHi)).join('') : '<div class="msg">No scored Waves runs on this device yet.</div>';
     return;
   }
   const d = boardCache[boardTab];
@@ -356,7 +356,7 @@ setInterval(() => { const c = $('dailyCd'); if (c && state !== 'play') { if (tod
 function endGame(won, quit) { try { endGameInner(won, quit); } catch (e) { resultsFailSafe(e); } }
 function endGameInner(won, quit) {
   if (gameMode === 'hide' && !NET.role) { hrOver(quit); return; }
-  if (gameMode === 'delivery') { if (DR.phase !== 'over') drSettle('quit'); return; }
+  if (gameMode === 'delivery') { if (DR.phase !== 'over') drSettle('quit'); if (quit && DR.res && state === 'play') drOver(); return; }
   if (NET.role && NET.started) { netShowResults({ hostLeft: false }); return; }
   if (LOCAL_TEAM && !NET.role) { bombSpOver(quit); return; }
   state = 'over'; paused = false; $('pauseMenu').classList.add('hidden');
@@ -394,8 +394,8 @@ function endGameInner(won, quit) {
   updateHud();
   { const ck = !isD && !quit ? getCheckpoint() : null; $('final').textContent = msg + (ck ? '  •  Checkpoint saved at wave ' + (ck.wave + 1) + ': tap CONTINUE' : '');
     const cp = !quit || score > 0 ? clubAwardRun(isD ? 'daily' : 'waves', score, kills, bossKills) : null; $('clubAwardBox').innerHTML = cp || !myClubId() ? clubAwardHtml(cp) : ''; if (!wasDev) achRun(isD && !quit, score, kills, bossKills); }
-  renderBoard(idx); renderDailyBox(); renderContinue();
-  $('card').classList.remove('teamRes', 'spBomb'); $('goBomb').innerHTML = 'BOMB RUN<small>3v3 vs bots · The Depot</small>';
+  renderBoard(idx); if (boardTab !== 'local' && !boardCache[boardTab]) loadBoard(); renderDailyBox(); renderContinue(); // no score sent (0 points, practice) = nothing else fetches this tab
+  $('card').classList.remove('teamRes', 'spBomb', 'noBoard'); $('goBomb').innerHTML = 'BOMB RUN<small>3v3 vs bots · The Depot</small>';
   $('card').classList.add('over'); $('banner').classList.remove('show');
   { const ag = isD ? 'goDaily' : (getCheckpoint() && !quit && !$('goCont').classList.contains('hidden') ? 'goCont' : 'go'); for (const id of ['go', 'goCont', 'goDaily', 'goBomb', 'goOnline']) $(id).classList.toggle('again', id === ag); }
   $('overlay').querySelector('#card h1').innerHTML = won ? 'DAILY <span>DONE</span>' : quit ? 'RUN <span>ENDED</span>' : 'YOU’RE <span>SCRAP</span>';
