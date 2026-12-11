@@ -1055,7 +1055,7 @@ function setPause(on) {
   if (state !== 'play') on = false;
   paused = on; $('pauseMenu').classList.toggle('hidden', !on);
   if (on && mpOn()) { $('pmNote').textContent = 'Online match: the game keeps running while this menu is open. Main menu leaves the room.'; return; }
-  if (on) $('pmNote').textContent = gameMode === 'daily' && !dailyPractice ? 'Leaving now ends today\'s counted daily run with your current score.' : 'Leaving now ends this run. Your score is still saved.';
+  if (on) $('pmNote').textContent = gameMode === 'daily' && !dailyPractice ? 'Leaving now ends today\'s counted daily run with your current score.' : gameMode === 'bomb' || gameMode === 'hide' || gameMode === 'delivery' ? 'Leaving now ends this run.' : 'Leaving now ends this run. Your score is still saved.'; // only Waves runs keep a score
 }
 function goMenu() {
   hrLeave(); drLeave(); showAgain(''); podClear(); netResUi(false);
